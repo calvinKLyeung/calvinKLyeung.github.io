@@ -7,18 +7,21 @@ double windowWidth = 1024, windowHeight = 768;
 uint32_t ACTIVE_RENDERER_INDEX = 0;
 
 // Font ids index into fontsById in index.html.
-const uint32_t FONT_ID_MONO = 0;
-const uint32_t FONT_ID_MONO_SEMI = 1;
+const uint32_t FONT_ID_SANS = 0;
+const uint32_t FONT_ID_SANS_SEMI = 1;
+const uint32_t FONT_ID_MONO = 2; // short labels only; sentences stay in sans
 
 // index.html multiplies every font size by GLOBAL_FONT_SCALING_FACTOR (0.8),
 // so these are design pixels / 0.8. Every other measurement in this file is in
 // design pixels, because text measurement comes back in CSS pixels.
-#define FS_LEDE  22 // 18px
-#define FS_TITLE 19 // 15px
-#define FS_BODY  18 // 14px
-#define FS_META  16 // 13px
-#define FS_SMALL 15 // 12px
-#define FS_LABEL 17 // 13.6px - tab labels
+// Set each frame by CreateLayout, from the same breakpoint that picks the layout.
+static bool desktopType = false;
+#define FS_LEDE  (desktopType ? 25 : 22) // 20px / 18px
+#define FS_TITLE (desktopType ? 21 : 20) // 17px / 16px
+#define FS_BODY  (desktopType ? 20 : 19) // 16px / 15px
+#define FS_META  (desktopType ? 18 : 16) // 14px / 13px
+#define FS_SMALL 16 // 13px
+#define FS_LABEL (desktopType ? 18 : 17) // 14px / 14px - tab labels
 
 // -- Lamplight palette -- semantic tokens for both themes --
 typedef struct {
@@ -346,7 +349,7 @@ void TabButton(uint32_t section) {
         bool hovered = Clay_Hovered();
         Clay_OnHover(HandleTabButton, (void *)section);
         CLAY_TEXT(SECTION_LABELS[section], CLAY_TEXT_CONFIG({
-            .fontSize = FS_LABEL, .fontId = FONT_ID_MONO_SEMI, .letterSpacing = 2,
+            .fontSize = FS_LABEL, .fontId = FONT_ID_SANS_SEMI, .letterSpacing = 2,
             .textColor = active ? T->accent : (hovered ? T->ember : T->textMuted),
             .userData = PASSTHROUGH }));
     }
@@ -418,13 +421,13 @@ void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String gutter, Clay_Str
         },
         .border = { .width = { .bottom = 1 }, .color = T->rule },
     }) {
-        CLAY_AUTO_ID({ .layout = { .sizing = { mobileScreen ? CLAY_SIZING_FIT(0) : CLAY_SIZING_FIXED(144) }, .padding = { 0, 0, 3, 0 } } }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { mobileScreen ? CLAY_SIZING_FIT(0) : CLAY_SIZING_FIXED(156) }, .padding = { 0, 0, 3, 0 } } }) {
             CLAY_TEXT(gutter, CLAY_TEXT_CONFIG({ .fontSize = FS_SMALL, .fontId = FONT_ID_MONO, .textColor = T->textSubtle }));
         }
         CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 6 } }) {
-            CLAY_TEXT(title, CLAY_TEXT_CONFIG({ .fontSize = FS_TITLE, .fontId = FONT_ID_MONO_SEMI, .textColor = T->text }));
+            CLAY_TEXT(title, CLAY_TEXT_CONFIG({ .fontSize = FS_TITLE, .fontId = FONT_ID_SANS_SEMI, .textColor = T->text }));
             CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(.max = 480) } } }) {
-                CLAY_TEXT(desc, CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_MONO, .lineHeight = 24, .textColor = T->textMuted }));
+                CLAY_TEXT(desc, CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SANS, .lineHeight = 24, .textColor = T->textMuted }));
             }
             CLAY_TEXT(meta, CLAY_TEXT_CONFIG({ .fontSize = FS_SMALL, .fontId = FONT_ID_MONO, .textColor = T->textSubtle }));
         }
@@ -495,7 +498,7 @@ void HeaderBar() {
     CLAY(CLAY_ID("Header"), {
         .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER }, .padding = { 0, 0, 36, 0 } },
     }) {
-        CLAY_TEXT(CLAY_STRING("Calvin Yeung"), CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_MONO_SEMI, .textColor = T->text }));
+        CLAY_TEXT(CLAY_STRING("Calvin Yeung"), CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SANS_SEMI, .textColor = T->text }));
         CLAY(CLAY_ID("HeaderSpacer"), { .layout = { .sizing = { .width = CLAY_SIZING_GROW(0) } } }) {}
         CLAY(CLAY_ID("ThemeToggle"), {
             .layout = { .padding = { 0, 0, 2, 3 } },
@@ -519,7 +522,7 @@ void IntroSection(float gap) {
     }) {
         CLAY(CLAY_ID("IntroLede"), { .layout = { .sizing = { CLAY_SIZING_GROW(.max = 512) } } }) {
             CLAY_TEXT(CLAY_STRING("Came to computing from political science. Now at UBC, drawn to the layers underneath \xe2\x80\x94 networks, operating systems, databases, types, and language runtimes."), CLAY_TEXT_CONFIG({
-                .fontSize = FS_LEDE, .fontId = FONT_ID_MONO, .lineHeight = 27, .textColor = T->text }));
+                .fontSize = FS_LEDE, .fontId = FONT_ID_SANS, .lineHeight = desktopType ? 30 : 27, .textColor = T->text }));
         }
         CLAY(CLAY_ID("IntroSpacer"), { .layout = { .sizing = { .height = CLAY_SIZING_FIXED(32) } } }) {}
         CLAY(CLAY_ID("IntroLinks"), { .layout = { .childGap = 20, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER } } }) {
@@ -561,7 +564,7 @@ void ProjectsSection(bool mobileScreen, float gap) {
         if (shown == 0) {
             CLAY(CLAY_ID("ProjectsEmpty"), { .layout = { .padding = { 0, 0, 32, 32 } } }) {
                 CLAY_TEXT(CLAY_STRING("Nothing in that language yet."), CLAY_TEXT_CONFIG({
-                    .fontSize = FS_META, .fontId = FONT_ID_MONO, .textColor = T->textSubtle }));
+                    .fontSize = FS_META, .fontId = FONT_ID_SANS, .textColor = T->textSubtle }));
             }
         }
     }
@@ -594,11 +597,11 @@ void InterestsSection(float gap) {
                 CLAY(CLAY_IDI("Interest", i), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = 12 } }) {
                     CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_FIXED(22) } } }) {
                         CLAY_TEXT(INTERESTS[i].icon, CLAY_TEXT_CONFIG({
-                            .fontSize = FS_BODY, .fontId = FONT_ID_MONO, .lineHeight = 24, .textColor = T->textMuted }));
+                            .fontSize = FS_BODY, .fontId = FONT_ID_SANS, .lineHeight = 24, .textColor = T->textMuted }));
                     }
                     CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) } } }) {
                         CLAY_TEXT(INTERESTS[i].text, CLAY_TEXT_CONFIG({
-                            .fontSize = FS_BODY, .fontId = FONT_ID_MONO, .lineHeight = 24, .textColor = T->textMuted }));
+                            .fontSize = FS_BODY, .fontId = FONT_ID_SANS, .lineHeight = 24, .textColor = T->textMuted }));
                     }
                 }
             }
@@ -639,6 +642,7 @@ typedef struct
 ScrollbarData scrollbarData = (ScrollbarData) {};
 
 Clay_RenderCommandArray CreateLayout(bool mobileScreen) {
+    desktopType = !mobileScreen;
     // clamp(1.5rem, 6vw, 2.5rem) and clamp(3rem, 8vw, 4.5rem) from the design.
     float edge = windowWidth * 0.06f;
     if (edge < 24) { edge = 24; } else if (edge > 40) { edge = 40; }

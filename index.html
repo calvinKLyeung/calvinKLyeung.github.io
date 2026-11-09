@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href="/clay/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/clay/fonts/IBMPlexSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/clay/fonts/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/clay/fonts/IBMPlexMono-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
     <title>Calvin Yeung</title>
 
 
@@ -23,19 +24,24 @@
         }
         /* Import the font using @font-face */
         @font-face {
-          font-family: 'PlexMono';
+          font-family: 'PlexSans';
           font-style: normal;
           font-weight: 400;
-          src: url('/clay/fonts/IBMPlexMono-Regular.woff2') format('woff2'),
-               url('/clay/fonts/IBMPlexMono-Regular.ttf') format('truetype');
+          src: url('/clay/fonts/IBMPlexSans-Regular.woff2') format('woff2');
         }
 
         @font-face {
-          font-family: 'PlexMonoSemi';
+          font-family: 'PlexSansSemi';
           font-style: normal;
           font-weight: 400;
-          src: url('/clay/fonts/IBMPlexMono-SemiBold.woff2') format('woff2'),
-               url('/clay/fonts/IBMPlexMono-SemiBold.ttf') format('truetype');
+          src: url('/clay/fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
+        }
+
+        @font-face {
+          font-family: 'PlexMono';
+          font-style: normal;
+          font-weight: 400;
+          src: url('/clay/fonts/IBMPlexMono-Regular.woff2') format('woff2');
         }
 
         body > canvas {
@@ -95,10 +101,12 @@
     let previousFrameTime;
     // Fallbacks matter: without them a failed webfont drops to the browser
     // default serif, which looks nothing like the design.
+    const SANS_FALLBACK = ", system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
     const MONO_FALLBACK = ', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     let fontsById = [
+        'PlexSans' + SANS_FALLBACK,
+        'PlexSansSemi' + SANS_FALLBACK,
         'PlexMono' + MONO_FALLBACK,
-        'PlexMonoSemi' + MONO_FALLBACK,
     ];
     let elementCache = {};
     let imageCache = {};
@@ -289,7 +297,9 @@
         // allSettled, not all: Safari can reject fonts.load() with a NetworkError
         // even when the font serves fine. A font that fails should degrade to a
         // fallback face, not stop the wasm from ever being instantiated.
-        await Promise.allSettled(fontsById.map(f => document.fonts.load(`12px "${f}"`)));
+        // Unquoted, since f is a family list. Layout is measured once from these
+        // fonts, so a proportional face has to be ready before the first frame.
+        await Promise.allSettled(fontsById.map(f => document.fonts.load(`12px ${f}`)));
         window.htmlRoot = document.body.appendChild(document.createElement('div'));
         window.canvasRoot = document.body.appendChild(document.createElement('canvas'));
         window.canvasContext = window.canvasRoot.getContext("2d");

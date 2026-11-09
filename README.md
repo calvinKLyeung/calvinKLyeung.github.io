@@ -40,7 +40,7 @@ root, which is what keeps the absolute `/clay/...` asset paths working.
 | `clay.h` | Clay, vendored unchanged |
 | `index.html` | Clay's HTML/canvas renderer + the WASM loader |
 | `build.sh` | clang → `build/clay/index.wasm` (~111kb) |
-| `fonts/`, `images/` | IBM Plex Mono; everything the page serves |
+| `fonts/`, `images/` | IBM Plex Sans and Mono; everything the page serves |
 | `assets-src/` | Full-res masters and SVG sources. Not shipped |
 
 ## Design
@@ -90,4 +90,4 @@ Three local divergences from upstream Clay's renderer, all in `index.html`:
 ## Credits
 
 - [Clay](https://github.com/nicbarker/clay) by Nic Barker — zlib/libpng licence
-- [IBM Plex Mono](https://github.com/IBM/plex) — SIL Open Font License 1.1
+- [IBM Plex Sans and Mono](https://github.com/IBM/plex) — SIL Open Font License 1.1
