@@ -848,11 +848,17 @@ void ProjectCarousel() {
                     .layout = { .sizing = { CLAY_SIZING_GROW(0) } },
                     .aspectRatio = { aspect },
                     .image = { .imageData = FrameAllocateString(PROJECTS[i].thumb) },
-                    .border = { .width = { 1, 1, 1, 1 }, .color = T->rule },
+                    .border = { .width = { 1, 1, 1, 1 }, .color = hovered ? T->accent : T->rule },
                 }) {}
-                CLAY_TEXT(PROJECTS[i].title, CLAY_TEXT_CONFIG({
-                    .fontSize = FS_META, .fontId = FONT_ID_SERIF,
-                    .textColor = hovered ? T->accent : T->text, .userData = PASSTHROUGH }));
+                // Underlined on hover only, like the section headings.
+                CLAY_AUTO_ID({
+                    .layout = { .padding = { 0, 0, 0, 2 } },
+                    .border = { .width = { .bottom = 1 }, .color = hovered ? T->accent : T->bg },
+                }) {
+                    CLAY_TEXT(PROJECTS[i].title, CLAY_TEXT_CONFIG({
+                        .fontSize = FS_META, .fontId = FONT_ID_SERIF,
+                        .textColor = hovered ? T->accent : T->text, .userData = PASSTHROUGH }));
+                }
             }
         }
     }
