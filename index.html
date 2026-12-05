@@ -989,8 +989,11 @@
     let loopElement = null;
     let loopPosition = 0; // kept here because scrollLeft may round to whole pixels
     let loopPausedUntil = 0;
-    function pauseLoop() {
+    let loopFingerDown = false;
+    function pauseLoop(event) {
         loopPausedUntil = performance.now() + 2500;
+        if (event?.type === 'touchstart') loopFingerDown = true;
+        if (event?.type === 'touchend') loopFingerDown = false;
     }
     function driftLoop(elapsed) {
         let target = memoryDataView.getUint32(instance.exports.LOOP_TARGET.value, true);
@@ -1009,7 +1012,15 @@
             }
         }
         if (performance.now() < loopPausedUntil || (canHover.matches && element.matches(':hover'))) {
+            // Swiping again and again keeps the drift paused, so hop back to the
+            // middle copy whenever the row has come to rest, or it runs out of copies.
+            let settled = !loopFingerDown && element.scrollLeft === loopPosition;
             loopPosition = element.scrollLeft;
+            if (settled && loopPosition >= period * 1.5) {
+                element.scrollLeft = loopPosition -= period;
+            } else if (settled && loopPosition < period * 0.5) {
+                element.scrollLeft = loopPosition += period;
+            }
             return;
         }
         if (!reducedMotion.matches) {
