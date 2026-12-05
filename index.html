@@ -4,9 +4,12 @@
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" href="/clay/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/clay/fonts/IBMPlexSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/clay/fonts/Literata-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/clay/fonts/Literata-Medium.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/clay/fonts/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" href="/clay/images/favicon.png" sizes="32x32" type="image/png">
+    <link rel="icon" href="/clay/images/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/clay/images/apple-touch-icon.png">
     <title>Calvin Yeung</title>
 
 
@@ -18,23 +21,22 @@
             padding: 0;
             margin: 0;
             pointer-events: none;
-            /* Overscroll ground. Kept in sync with the active Clay theme by
-               syncPageBackground() below. */
-            background: rgb(11, 39, 64);
+            /* Overscroll ground, matching THEME.bg in main.c. */
+            background: rgb(255, 255, 255);
         }
         /* Import the font using @font-face */
         @font-face {
-          font-family: 'PlexSans';
+          font-family: 'Literata';
           font-style: normal;
           font-weight: 400;
-          src: url('/clay/fonts/IBMPlexSans-Regular.woff2') format('woff2');
+          src: url('/clay/fonts/Literata-Regular.woff2') format('woff2');
         }
 
         @font-face {
-          font-family: 'PlexSansSemi';
+          font-family: 'LiterataMedium';
           font-style: normal;
           font-weight: 400;
-          src: url('/clay/fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
+          src: url('/clay/fonts/Literata-Medium.woff2') format('woff2');
         }
 
         @font-face {
@@ -50,7 +52,7 @@
             touch-action: none;
         }
 
-        div, a, img {
+        div, a, img, iframe {
             position: absolute;
             box-sizing: border-box;
             -webkit-backface-visibility: hidden;
@@ -68,6 +70,20 @@
         a {
             cursor: pointer;
             pointer-events: all;
+        }
+
+        iframe {
+            border: 0;
+            pointer-events: all;
+        }
+
+        /* Sideways rows have buttons and a cut-off card to show there is more.
+           The second rule is for browsers without scrollbar-width. */
+        .sideways {
+            scrollbar-width: none;
+        }
+        .sideways::-webkit-scrollbar {
+            display: none;
         }
 
         .text {
@@ -99,13 +115,12 @@
     let memoryDataView;
     let textDecoder = new TextDecoder("utf-8");
     let previousFrameTime;
-    // Fallbacks matter: without them a failed webfont drops to the browser
-    // default serif, which looks nothing like the design.
-    const SANS_FALLBACK = ", system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    // Used if a webfont fails to load.
+    const SERIF_FALLBACK = ", Georgia, 'Times New Roman', serif";
     const MONO_FALLBACK = ', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     let fontsById = [
-        'PlexSans' + SANS_FALLBACK,
-        'PlexSansSemi' + SANS_FALLBACK,
+        'Literata' + SERIF_FALLBACK,
+        'LiterataMedium' + SERIF_FALLBACK,
         'PlexMono' + MONO_FALLBACK,
     ];
     let elementCache = {};
@@ -300,6 +315,10 @@
         // Unquoted, since f is a family list. Layout is measured once from these
         // fonts, so a proportional face has to be ready before the first frame.
         await Promise.allSettled(fontsById.map(f => document.fonts.load(`12px ${f}`)));
+        // Fetched up front so link icons recolour on the first hover without a lag.
+        for (const name of ['github_hover', 'linkedin_hover', 'paper_hover']) {
+            new Image().src = `/clay/images/${name}.png`;
+        }
         window.htmlRoot = document.body.appendChild(document.createElement('div'));
         window.canvasRoot = document.body.appendChild(document.createElement('canvas'));
         window.canvasContext = window.canvasRoot.getContext("2d");
@@ -346,7 +365,7 @@
             window.mousePositionYThisFrame = 0;
         })
 
-        document.addEventListener("mousemove", (event) => {
+        function handleMousePosition(event) {
             let target = event.target;
             let scrollTop = 0;
             let scrollLeft = 0;
@@ -358,9 +377,14 @@
             }
             window.mousePositionXThisFrame = event.x + scrollLeft;
             window.mousePositionYThisFrame = event.y + scrollTop;
-        });
+        }
+
+        document.addEventListener("mousemove", handleMousePosition);
 
         document.addEventListener("mousedown", (event) => {
+            // The position depends on what is under the pointer, which changes
+            // without a mousemove when a photo opens over the page.
+            handleMousePosition(event);
             window.mouseDown = true;
             window.mouseDownThisFrame = true;
         });
@@ -375,6 +399,9 @@
             }
             if (event.key === "ArrowUp") {
                 window.arrowKeyUpPressedThisFrame = true;
+            }
+            if (event.key === "Escape") {
+                memoryDataView.setUint32(instance.exports.LIGHTBOX.value, 0, true);
             }
             if (event.key === "d") {
                 window.dKeyPressedThisFrame = true;
@@ -405,7 +432,9 @@
         // Safari's instantiateStreaming fails on gzip-encoded responses, which is
         // exactly how GitHub Pages serves the wasm. Keep the streaming fast path
         // where it works and fall back to buffered instantiation where it does not.
-        const wasmResponse = await fetch("/clay/index.wasm");
+        // no-cache: always ask the server whether there is a newer build, so a
+        // plain refresh never runs stale C. An unchanged file costs a quick 304.
+        const wasmResponse = await fetch("/clay/index.wasm", { cache: "no-cache" });
         let instantiated;
         try {
             instantiated = await WebAssembly.instantiateStreaming(wasmResponse.clone(), importObject);
@@ -416,7 +445,8 @@
         memoryDataView = new DataView(new Uint8Array(instance.exports.memory.buffer).buffer);
         scratchSpaceAddress = instance.exports.__heap_base.value;
         let clayScratchSpaceAddress = instance.exports.__heap_base.value + 1024;
-        heapSpaceAddress = instance.exports.__heap_base.value + 2048;
+        // main.c's per-frame arena sits between these two, unchecked, so leave room.
+        heapSpaceAddress = instance.exports.__heap_base.value + 8192;
         let arenaAddress = scratchSpaceAddress + 8;
         window.instance = instance;
         createMainArena(arenaAddress, heapSpaceAddress);
@@ -424,6 +454,9 @@
         memoryDataView.setFloat32(instance.exports.__heap_base.value + 4, window.innerHeight, true);
         instance.exports.Clay_Initialize(arenaAddress, instance.exports.__heap_base.value);
         instance.exports.SetScratchMemory(clayScratchSpaceAddress);
+        memoryDataView.setUint32(instance.exports.TOUCH_SCREEN.value, matchMedia('(pointer: coarse)').matches ? 1 : 0, true);
+        openSectionFromAddress();
+        window.addEventListener('popstate', openSectionFromAddress);
         renderCommandSize = getStructTotalSize(renderCommandDefinition);
         renderLoop();
     }
@@ -478,12 +511,26 @@
                         break;
                     }
                     case CLAY_RENDER_COMMAND_TYPE_IMAGE: {
-                        elementType = 'img'; break;
+                        // An /embed/ address is a player, not a picture.
+                        let source = readStructAtAddress(renderCommand.renderData.image.imageData.value, stringDefinition);
+                        let url = textDecoder.decode(new Uint8Array(memoryDataView.buffer.slice(source.chars.value, source.chars.value + source.length.value)));
+                        elementType = url.includes('/embed/') ? 'iframe' : 'img'; break;
                     }
                     default: break;
                 }
                 element = document.createElement(elementType);
                 element.id = renderCommand.id.value;
+                if (elementType === 'iframe') {
+                    element.title = 'Embedded player';
+                    element.loading = 'lazy';
+                    // Hidden until the player has drawn itself, then faded in, so it
+                    // does not flash in pieces every time the page opens.
+                    element.style.opacity = '0';
+                    element.style.transition = 'opacity 0.4s ease';
+                    // An iframe first "loads" the empty page it starts with, before its address is set.
+                    element.addEventListener('load', () => { if (element.getAttribute('src')) { element.style.opacity = '1'; } });
+                    element.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+                }
                 if (renderCommand.commandType.value === CLAY_RENDER_COMMAND_TYPE_SCISSOR_START) {
                     element.style.overflow = 'hidden';
                 }
@@ -647,6 +694,7 @@
                     }
                     if (config.horizontal.value) {
                         element.style.overflowX = 'scroll';
+                        element.classList.add('sideways');
                         element.style.pointerEvents = 'auto';
                     }
                     if (config.vertical.value) {
@@ -867,15 +915,125 @@
         }
     }
 
-    // Keeps the overscroll ground behind the page matching the Clay theme.
-    const THEME_BACKGROUNDS = ['rgb(11, 39, 64)', 'rgb(251, 247, 239)'];
-    function syncPageBackground() {
-        let themeIndex = memoryDataView.getUint32(instance.exports.THEME_INDEX.value, true);
-        if (themeIndex !== window.previousThemeIndex) {
-            document.documentElement.style.background = THEME_BACKGROUNDS[themeIndex];
-            document.body.style.background = THEME_BACKGROUNDS[themeIndex];
-            window.previousThemeIndex = themeIndex;
+    // The address carries the current page, so refreshing, the back button and
+    // shared links all land on it. Same order as the Section enum in main.c.
+    const SECTION_HASHES = ['', '#projects', '#experience', '#education', '#interests'];
+    function sectionFromAddress() {
+        return Math.max(0, SECTION_HASHES.indexOf(location.hash));
+    }
+    function openSectionFromAddress() {
+        memoryDataView.setUint32(instance.exports.ACTIVE_SECTION.value, sectionFromAddress(), true);
+        memoryDataView.setInt32(instance.exports.SCROLL_TO.value, 0, true);
+        memoryDataView.setUint32(instance.exports.LIGHTBOX.value, 0, true);
+        photoInHistory = false; // the entry has just been left
+    }
+
+    // The browser owns the scroll offset in the HTML renderer, so opening a
+    // page has to set it here rather than in main.c. SCROLL_TO is 0, or a row.
+    function resetScrollOnSectionChange() {
+        let section = memoryDataView.getUint32(instance.exports.ACTIVE_SECTION.value, true);
+        if (section !== window.previousSection) {
+            for (const { element } of Object.values(elementCache)) {
+                element.scrollTop = memoryDataView.getInt32(instance.exports.SCROLL_TO.value, true);
+            }
+            window.previousSection = section;
+            if (section !== sectionFromAddress()) {
+                history.pushState(null, '', SECTION_HASHES[section] || location.pathname + location.search);
+            }
         }
+    }
+
+    // The footer link, likewise.
+    function scrollBackToTop() {
+        if (memoryDataView.getUint32(instance.exports.BACK_TO_TOP.value, true)) {
+            for (const { element } of Object.values(elementCache)) {
+                if (element.style.overflowY === 'scroll') {
+                    element.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+                }
+            }
+            memoryDataView.setUint32(instance.exports.BACK_TO_TOP.value, 0, true);
+        }
+    }
+
+    // Carousel buttons live in main.c, which leaves the scrolling here.
+    function stepCarousel() {
+        let to = memoryDataView.getInt32(instance.exports.CAROUSEL_TO.value, true);
+        if (to >= 0) {
+            let target = memoryDataView.getUint32(instance.exports.CAROUSEL_TARGET.value, true);
+            let element = document.getElementById(target.toString());
+            if (element && element === loopElement) {
+                // Hop one copy over first if the move would run off either end.
+                let period = memoryDataView.getInt32(instance.exports.LOOP_PERIOD.value, true);
+                if (to > element.scrollWidth - element.clientWidth) {
+                    element.scrollLeft -= period;
+                    to -= period;
+                } else if (to < period / 2) {
+                    element.scrollLeft += period;
+                    to += period;
+                }
+                pauseLoop();
+            }
+            element?.scrollTo({ left: to, behavior: 'smooth' });
+            memoryDataView.setInt32(instance.exports.CAROUSEL_TO.value, -1, true);
+        }
+    }
+
+    // Drifts the skills row. main.c lays its cards out three times over, so
+    // jumping back by one copy's width is invisible. It rests while hovered, for
+    // a moment after a touch or a button, and for anyone who prefers less motion.
+    // Slower on phones, where only one card fits at a time. Same breakpoint as main.c.
+    const LOOP_PIXELS_PER_MS = { phone: 0.02, laptop: 0.03 };
+    const phoneScreen = matchMedia('(max-width: 607px)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const canHover = matchMedia('(hover: hover)');
+    let loopElement = null;
+    let loopPosition = 0; // kept here because scrollLeft may round to whole pixels
+    let loopPausedUntil = 0;
+    function pauseLoop() {
+        loopPausedUntil = performance.now() + 2500;
+    }
+    function driftLoop(elapsed) {
+        let target = memoryDataView.getUint32(instance.exports.LOOP_TARGET.value, true);
+        let period = memoryDataView.getInt32(instance.exports.LOOP_PERIOD.value, true);
+        let element = target ? document.getElementById(target.toString()) : null;
+        if (!element) {
+            loopElement = null;
+            return;
+        }
+        if (element !== loopElement) {
+            loopElement = element;
+            loopPausedUntil = 0;
+            element.scrollLeft = loopPosition = period;
+            for (const type of ['touchstart', 'touchmove', 'touchend', 'wheel']) {
+                element.addEventListener(type, pauseLoop, { passive: true });
+            }
+        }
+        if (performance.now() < loopPausedUntil || (canHover.matches && element.matches(':hover'))) {
+            loopPosition = element.scrollLeft;
+            return;
+        }
+        if (!reducedMotion.matches) {
+            loopPosition += Math.min(elapsed || 0, 50) * (phoneScreen.matches ? LOOP_PIXELS_PER_MS.phone : LOOP_PIXELS_PER_MS.laptop);
+        }
+        if (loopPosition >= period * 1.5) {
+            loopPosition -= period;
+        } else if (loopPosition < period * 0.5) {
+            loopPosition += period;
+        }
+        element.scrollLeft = loopPosition;
+    }
+
+    // An open photo takes a history entry of its own, so the back button closes
+    // it instead of leaving the page. Closing it any other way removes the entry.
+    let photoInHistory = false;
+    function trackPhotoInHistory() {
+        let open = memoryDataView.getUint32(instance.exports.LIGHTBOX.value, true) !== 0;
+        if (open && !photoInHistory) {
+            history.pushState(null, '', location.href);
+        } else if (!open && photoInHistory) {
+            history.back();
+        }
+        photoInHistory = open;
     }
 
     function renderLoop(currentTime) {
@@ -883,7 +1041,11 @@
         previousFrameTime = currentTime;
         let activeRendererIndex = memoryDataView.getUint32(instance.exports.ACTIVE_RENDERER_INDEX.value, true);
         if (activeRendererIndex === 0) {
-            instance.exports.UpdateDrawFrame(scratchSpaceAddress, window.innerWidth, window.innerHeight, 0, 0, window.mousePositionXThisFrame, window.mousePositionYThisFrame, window.touchDown, window.mouseDown, 0, 0, window.dKeyPressedThisFrame, elapsed / 1000);
+            // Touch is not passed as a press: that would fire on the first
+            // contact of every swipe. A tap still arrives as the browser's
+            // emulated mousedown, which can start and end between two frames,
+            // hence mouseDownThisFrame.
+            instance.exports.UpdateDrawFrame(scratchSpaceAddress, window.innerWidth, window.innerHeight, 0, 0, window.mousePositionXThisFrame, window.mousePositionYThisFrame, false, window.mouseDown || window.mouseDownThisFrame, 0, 0, window.dKeyPressedThisFrame, elapsed / 1000);
         } else {
             instance.exports.UpdateDrawFrame(scratchSpaceAddress, window.innerWidth, window.innerHeight, window.mouseWheelXThisFrame, window.mouseWheelYThisFrame, window.mousePositionXThisFrame, window.mousePositionYThisFrame, window.touchDown, window.mouseDown, window.arrowKeyDownPressedThisFrame, window.arrowKeyUpPressedThisFrame, window.dKeyPressedThisFrame, elapsed / 1000);
         }
@@ -907,7 +1069,11 @@
             }
         }
         window.previousActiveRendererIndex = activeRendererIndex;
-        syncPageBackground();
+        resetScrollOnSectionChange();
+        trackPhotoInHistory();
+        scrollBackToTop();
+        stepCarousel();
+        driftLoop(elapsed);
         requestAnimationFrame(renderLoop);
         window.mouseDownThisFrame = false;
         window.arrowKeyUpPressedThisFrame = false;

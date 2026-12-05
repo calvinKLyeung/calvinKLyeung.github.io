@@ -39,26 +39,29 @@ root, which is what keeps the absolute `/clay/...` asset paths working.
 | `main.c` | The entire site — content, layout, theming, interaction |
 | `clay.h` | Clay, vendored unchanged |
 | `index.html` | Clay's HTML/canvas renderer + the WASM loader |
-| `build.sh` | clang → `build/clay/index.wasm` (~111kb) |
-| `fonts/`, `images/` | IBM Plex Sans and Mono; everything the page serves |
+| `build.sh` | clang → `build/clay/index.wasm` (~131kb) |
+| `fonts/`, `images/` | Literata and IBM Plex Mono; everything the page serves |
 | `assets-src/` | Full-res masters and SVG sources. Not shipped |
 
 ## Design
 
-Two themes from the Lamplight palette — **Paper** (default) and **Dusk** —
-toggled from the header. Colours are semantic tokens in a `Theme` struct, so
+Set in Literata, with IBM Plex Mono for tech stacks, in one 800px
+column under a centred nav. Colours are semantic tokens in a `Theme` struct, so
 every reference goes through `T->`:
 
-| Role | Dusk | Paper |
-|---|---|---|
-| Ground | `#0B2740` | `#FBF7EF` |
-| Text | `#FBF3DE` | `#0B2740` |
-| Secondary | `#ACD0D0` | `#2B566D` |
-| Selected tab | `#F3D28A` | `#7A5217` |
-| Interaction | `#DFA230` | `#B07A2E` |
-| Link hover | `#C89D92` | `#8C3F47` |
+| Role | Colour |
+|---|---|
+| Ground, nav hover, tag text | `#FFFFFF` |
+| Nav strip, employer tags | `#ACD0D1` |
+| Text | `#222222` |
+| Secondary | `#666666` |
+| Link hover | `#2F7679` |
 
-Projects, Experience and Interests are tabs — only the selected one renders.
+Home, Projects, Experience, Education and Interests are pages — only the
+selected one renders. Home carries every project in a sideways-scrolling row,
+then each job and degree in brief (`.home`), skills, then the interests. Photos,
+players and links added to an interest (`.photos`, `.spotify`, `.videos`, `.links`) show on
+its page only. Photos open enlarged when pressed.
 
 Projects can filter by language, but `FILTERS_SHOWN` currently caps the row
 at `All`; every project still carries a `.lang`, so raising it to `LANG_COUNT`
@@ -76,12 +79,25 @@ cropped or letterboxed. Diagrams in `images/` are generated from the SVGs in
   without removing, so assets deleted from `images/` used to keep shipping.
   **Re-run the build after changing any asset** — the served copy is a copy.
 
-Three local divergences from upstream Clay's renderer, all in `index.html`:
+Eight local divergences from upstream Clay's renderer, all in `index.html`:
 
 - **`letterSpacing`** is measured but never drawn upstream; it is applied here in
   the measure path and both renderers.
 - **`object-fit: cover`** on images, so a source of a different shape crops
   rather than stretches.
+- **Scroll reset.** Opening a page returns to the top, or to a project's row when
+  opened from its image on Home. The footer's "Back to top" works the same way
+  (`BACK_TO_TOP`). The browser owns the scroll offset in the HTML renderer, so
+  this reads the exported `ACTIVE_SECTION`.
+- **Addresses.** The current page is kept in the hash (`/#interests`), so refresh,
+  back and shared links work. `SECTION_HASHES` must match the `Section` enum.
+- **Carousel buttons.** `main.c` sets the exported `CAROUSEL_TARGET` and
+  `CAROUSEL_TO`; the renderer scrolls that element there and resets it. The
+  skills row also drifts in a loop (`LOOP_TARGET`, `LOOP_PERIOD`).
+- **Taps.** Upstream treats first touch as a press, so a swipe that starts on a
+  button activates it. Taps now come from the browser's emulated mouse events.
+- **Embeds.** An image whose address contains `/embed/` becomes an iframe, which
+  is how the Spotify and YouTube players on Interests work.
 - **Link navigation.** Upstream sets `window.location` on mousedown *and* leaves
   the `<a href>` to fire, navigating twice; bot-protected hosts reject the
   aborted-then-repeated request. The anchor now handles it alone, and external
@@ -90,4 +106,6 @@ Three local divergences from upstream Clay's renderer, all in `index.html`:
 ## Credits
 
 - [Clay](https://github.com/nicbarker/clay) by Nic Barker — zlib/libpng licence
-- [IBM Plex Sans and Mono](https://github.com/IBM/plex) — SIL Open Font License 1.1
+- [Literata](https://github.com/googlefonts/literata) and [IBM Plex Mono](https://github.com/IBM/plex) — SIL Open Font License 1.1
+- Skill logos from [Devicon](https://github.com/devicons/devicon) (MIT) and [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0); trademarks belong to their owners
+- Layout inspired by [jmkettle.com](https://jmkettle.com); colours by [yorushika.com](https://yorushika.com)

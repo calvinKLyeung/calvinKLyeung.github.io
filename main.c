@@ -7,74 +7,56 @@ double windowWidth = 1024, windowHeight = 768;
 uint32_t ACTIVE_RENDERER_INDEX = 0;
 
 // Font ids index into fontsById in index.html.
-const uint32_t FONT_ID_SANS = 0;
-const uint32_t FONT_ID_SANS_SEMI = 1;
-const uint32_t FONT_ID_MONO = 2; // short labels only; sentences stay in sans
+const uint32_t FONT_ID_SERIF = 0;
+const uint32_t FONT_ID_SERIF_MEDIUM = 1;
+const uint32_t FONT_ID_MONO = 2; // tech stacks only
 
 // index.html multiplies every font size by GLOBAL_FONT_SCALING_FACTOR (0.8),
 // so these are design pixels / 0.8. Every other measurement in this file is in
 // design pixels, because text measurement comes back in CSS pixels.
-// Set each frame by CreateLayout, from the same breakpoint that picks the layout.
-static bool desktopType = false;
-#define FS_LEDE  (desktopType ? 25 : 22) // 20px / 18px
-#define FS_TITLE (desktopType ? 21 : 20) // 17px / 16px
-#define FS_BODY  (desktopType ? 20 : 19) // 16px / 15px
-#define FS_META  (desktopType ? 18 : 16) // 14px / 13px
-#define FS_SMALL 16 // 13px
-#define FS_LABEL (desktopType ? 18 : 17) // 14px / 14px - tab labels
+#define FS_H1    35 // 28px
+#define FS_H2    30 // 24px
+#define FS_TITLE 21 // 17px
+#define FS_BODY  19 // 15px
+#define FS_META  18 // 14px
+#define FS_MONO  16 // 13px
+#define TRACKING 1  // px, on the desktop nav and tags
 
-// -- Lamplight palette -- semantic tokens for both themes --
+// Semantic colour tokens. The teal and greys come from yorushika.com; values
+// marked "derived" are chosen here for contrast.
 typedef struct {
     Clay_Color bg;
-    Clay_Color rule;        // hairlines between entries
+    Clay_Color white;       // nav links on hover, text in tags
+    Clay_Color band;        // nav strip, employer tags
+    Clay_Color line;        // strong rules: under the nav, above the footer
+    Clay_Color rule;        // hairlines between entries, thumbnail edges
     Clay_Color text;
-    Clay_Color textMuted;
-    Clay_Color textSubtle;
-    Clay_Color accent;      // Lamplight: the selected tab, headings
-    Clay_Color ember;       // interaction: active fills, control hovers
-    Clay_Color madder;      // kept scarce - link hover, and nothing else
-    Clay_Color onAccent;    // text sitting on an ember fill
-    Clay_String iconGithub;
-    Clay_String iconLinkedin;
-    Clay_String iconResume;
-    Clay_String toggleLabel; // names the theme you'd switch *to*
+    Clay_Color textMuted;   // dates, stacks
+    Clay_Color accent;      // link hover
 } Theme;
 
-static const Theme THEMES[2] = {
-    { // Dusk - the default
-        .bg           = {  11,  39,  64, 255 }, // #0B2740 dusk-900
-        .rule         = { 172, 208, 208,  46 }, // rgba(172,208,208,.18)
-        .text         = { 251, 243, 222, 255 }, // #FBF3DE lamp-100
-        .textMuted    = { 172, 208, 208, 255 }, // #ACD0D0 dusk-200
-        .textSubtle   = { 134, 152, 150, 255 }, // #869896 stone-400
-        .accent       = { 243, 210, 138, 255 }, // #F3D28A lamp-300
-        .ember        = { 223, 162,  48, 255 }, // #DFA230 ember
-        .madder       = { 200, 157, 146, 255 }, // #C89D92 rose-300
-        .onAccent     = {  11,  39,  64, 255 }, // #0B2740 dusk-900
-        .iconGithub   = CLAY_STRING_CONST("/clay/images/github_dusk.png"),
-        .iconLinkedin = CLAY_STRING_CONST("/clay/images/linkedin_dusk.png"),
-        .iconResume   = CLAY_STRING_CONST("/clay/images/resume_dusk.png"),
-        .toggleLabel  = CLAY_STRING_CONST("paper"),
-    },
-    { // Paper
-        .bg           = { 251, 247, 239, 255 }, // #FBF7EF paper
-        .rule         = {  11,  39,  64,  36 }, // rgba(11,39,64,.14)
-        .text         = {  11,  39,  64, 255 }, // #0B2740 dusk-900
-        .textMuted    = {  43,  86, 109, 255 }, // #2B566D dusk-700
-        .textSubtle   = { 110, 127, 134, 255 }, // #6E7F86 stone-600
-        .accent       = { 122,  82,  23, 255 }, // #7A5217 lamp-700
-        .ember        = { 176, 122,  46, 255 }, // #B07A2E lamp-600
-        .madder       = { 140,  63,  71, 255 }, // #8C3F47 rose-600
-        .onAccent     = { 251, 243, 222, 255 }, // #FBF3DE lamp-100
-        .iconGithub   = CLAY_STRING_CONST("/clay/images/github_paper.png"),
-        .iconLinkedin = CLAY_STRING_CONST("/clay/images/linkedin_paper.png"),
-        .iconResume   = CLAY_STRING_CONST("/clay/images/resume_paper.png"),
-        .toggleLabel  = CLAY_STRING_CONST("dusk"),
-    },
+static const Theme THEME = {
+    .bg        = { 255, 255, 255, 255 }, // #FFFFFF
+    .white     = { 255, 255, 255, 255 }, // #FFFFFF
+    .band      = { 172, 208, 209, 255 }, // #ACD0D1
+    .line      = {  34,  34,  34, 255 }, // #222222
+    .rule      = { 221, 221, 221, 255 }, // #DDDDDD
+    .text      = {  34,  34,  34, 255 }, // #222222
+    .textMuted = { 102, 102, 102, 255 }, // #666666 derived
+    .accent    = {  47, 118, 121, 255 }, // #2F7679 derived
 };
+#define T (&THEME)
 
-uint32_t THEME_INDEX = 1;
-#define T (&THEMES[THEME_INDEX])
+// Icons are images, so the hover colour (THEME.accent) needs its own file.
+// index.html preloads the hover ones.
+typedef struct {
+    Clay_String normal;
+    Clay_String hover;
+} Icon;
+
+static const Icon ICON_GITHUB   = { CLAY_STRING_CONST("/clay/images/github.png"),   CLAY_STRING_CONST("/clay/images/github_hover.png") };
+static const Icon ICON_LINKEDIN = { CLAY_STRING_CONST("/clay/images/linkedin.png"), CLAY_STRING_CONST("/clay/images/linkedin_hover.png") };
+static const Icon ICON_PAPER    = { CLAY_STRING_CONST("/clay/images/paper.png"),    CLAY_STRING_CONST("/clay/images/paper_hover.png") };
 
 // -- Content --------------------------------------------------------------
 
@@ -107,17 +89,26 @@ static const Clay_String FILTER_LABELS[LANG_COUNT] = {
 // to LANG_COUNT brings the language chips straight back as the list grows.
 #define FILTERS_SHOWN 1
 
-// Thumbnails share a fixed width; height follows each image's own ratio, so
-// nothing is cropped or letterboxed. 624px of row splits as 56 gutter + 24 + description + 24 + thumbnail, and
-// the description is capped just below its share - so widening the thumbnail
-// past ~140 trades directly against the text measure.
-// The 888px row splits as 144 date gutter + 24 + 480 description + 24 + 210
-// thumbnail. The gutter holds a full "May 2026 - Dec 2026" on one line, and
-// the shell is wider than the source design's 704px because that design
-// carried no images.
-#define LOGO_HEIGHT  46
-#define THUMB_WIDTH  210
+// Entry thumbnails have a fixed width; their height follows each image's own
+// ratio, so nothing is cropped there. The home carousel fixes the height instead
+// and lets each cell's width follow.
+#define LOGO_WIDTH       180
+#define LOGO_HEIGHT      64
+#define HOME_LOGO_WIDTH  (mobileScreen ? 106 : 150)
+#define HOME_LOGO_HEIGHT 60
+#define THUMB_WIDTH  250
 #define THUMB_ASPECT (16.0f / 10.0f)
+#define CELL_HEIGHT  188
+#define CELL_GAP     10
+#define SKILL_CARD_WIDTH 260
+#define SKILL_COPIES 3 // so the loop always has cards to show on both sides
+#define PHOTO_GAP    5
+// Spotify's two small players. Touch screens get the one without a track list,
+// since the list scrolls by itself and a swipe that starts on it never moves the
+// page. index.html sets TOUCH_SCREEN at startup.
+uint32_t TOUCH_SCREEN = 0;
+#define PLAYER_HEIGHT (mobileScreen || TOUCH_SCREEN ? 80 : 152)
+#define BODY_LINE    25
 
 typedef struct {
     Clay_String year;
@@ -127,6 +118,7 @@ typedef struct {
     Clay_String url;
     Clay_String thumb;      // omit and the row renders without one
     float thumbAspect;      // width / height; 0 means 16:10
+    float homeAspect;       // crop for the home carousel; 0 means uncropped
     uint32_t lang;
 } Project;
 
@@ -139,6 +131,7 @@ static const Project PROJECTS[] = {
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/pixel-canvas"),
         .thumb = CLAY_STRING_CONST("/clay/images/pixel_canvas.png"),
         .thumbAspect = 510.0f / 651.0f,
+        .homeAspect = 1, // portrait screenshot; a square keeps the whole drawing
         .lang = LANG_TYPESCRIPT,
     },
     {
@@ -213,52 +206,165 @@ typedef struct {
     Clay_String period;
     Clay_String role;
     Clay_String desc;
-    Clay_String org;
-    // Leave the logo fields off and the row renders without one. Supply the
-    // reversed artwork for dusk and the standard one for paper.
+    Clay_String home;       // the one line shown on the home page
+    Clay_String homeRole;   // optional: shorter forms of .role and .period
+    Clay_String homePeriod; // for the home page
+    Clay_String org;        // optional: the employer, in a teal tag under the title
+    Clay_String note;       // beside the tag: the team, or where the school is
     Clay_String url;        // optional: a paper, posting, or write-up
-    Clay_String logoDusk;
-    Clay_String logoPaper;
+    Clay_String logo;       // omit and the row renders without one
     float logoAspect; // width / height of the artwork
 } Experience;
 
 static const Experience EXPERIENCE[] = {
     {
         .period = CLAY_STRING_CONST("May 2026 \xe2\x80\x93 Dec 2026"),
-        .role = CLAY_STRING_CONST("Junior Developer, Co-op"),
-        .desc = CLAY_STRING_CONST("Maintained 1,880+ Java and Selenium regression tests and automated 100+ more across GraphQL queries, UI flows and three storage integrations \xe2\x80\x94 saving 8 hours of manual testing per sprint. Stabilized flaky tests in GitLab CI to hold a 99.7% average pass rate, and refactored the framework around the Page Object Model."),
-        .org = CLAY_STRING_CONST("QA Automation, Jostle"),
-        .logoDusk = CLAY_STRING_CONST("/clay/images/jostle_dusk.png"),
-        .logoPaper = CLAY_STRING_CONST("/clay/images/jostle_paper.png"),
+        .role = CLAY_STRING_CONST("Software Developer in Test, Co-op"),
+        .desc = CLAY_STRING_CONST("Maintained 2,220+ Java and Selenium regression tests and automated 100+ more integration and end-to-end tests across GraphQL queries, UI flows and AWS S3, OneDrive and Google Drive storage \xe2\x80\x94 saving 8 hours of manual testing per sprint. Stabilized flaky tests in GitLab CI to hold a 99.7% average pass rate and catch defects ahead of staging and production releases. Refactored the framework around the Page Object Model, and worked with developers to trace and document defects in Jira and Qase."),
+        .home = CLAY_STRING_CONST("Looked after 2,220+ automated tests and talked the flaky ones into behaving."),
+        .org = CLAY_STRING_CONST("Jostle"),
+        .note = CLAY_STRING_CONST("QA Automation"),
+        .logo = CLAY_STRING_CONST("/clay/images/jostle.png"),
         .logoAspect = 288.0f / 74.0f,
     },
     {
         .period = CLAY_STRING_CONST("Dec 2019 \xe2\x80\x93 Jul 2023"),
         .role = CLAY_STRING_CONST("Research Assistant"),
         .desc = CLAY_STRING_CONST("Built Python tooling that extracts text and images from historical newspapers using BERT and YOLO, and automated quality checks for fold marks, color accuracy and other scanning defects that improved digitization throughput 200%. Co-authored an IEEE PRAI 2023 paper on assembling photo albums from historical newspapers with computer vision."),
-        .org = CLAY_STRING_CONST("Digital Initiatives, The Chinese University of Hong Kong Library"),
+        .home = CLAY_STRING_CONST("Taught Python to read old newspapers, and to complain about the fold marks."),
+        .org = CLAY_STRING_CONST("The Chinese University of Hong Kong Library"),
+        .note = CLAY_STRING_CONST("Digital Initiatives"),
         .url = CLAY_STRING_CONST("https://doi.org/10.1109/PRAI59366.2023.10332028"),
-        .logoDusk = CLAY_STRING_CONST("/clay/images/cuhk_dusk.png"),
-        .logoPaper = CLAY_STRING_CONST("/clay/images/cuhk_paper.png"),
+        .logo = CLAY_STRING_CONST("/clay/images/cuhk.png"),
         .logoAspect = 758.0f / 193.0f,
     },
 };
 #define EXPERIENCE_COUNT (sizeof(EXPERIENCE) / sizeof(EXPERIENCE[0]))
 
+// Same shape as a job: .role is the school, .note its location.
+static const Experience EDUCATION[] = {
+    {
+        .period = CLAY_STRING_CONST("Sep 2024 \xe2\x80\x93 May 2028 (expected)"),
+        .role = CLAY_STRING_CONST("University of British Columbia"),
+        .desc = CLAY_STRING_CONST("Bachelor of Computer Science, Co-op program."),
+        .home = CLAY_STRING_CONST("Fiddling with systems and lambdas."),
+        .homeRole = CLAY_STRING_CONST("UBC"),
+        .homePeriod = CLAY_STRING_CONST("Ongoing since 2024"),
+        .note = CLAY_STRING_CONST("Vancouver, BC"),
+        .logo = CLAY_STRING_CONST("/clay/images/ubc.png"),
+        .logoAspect = 720.0f / 160.0f,
+    },
+    {
+        .period = CLAY_STRING_CONST("Sep 2016 \xe2\x80\x93 Jul 2019"),
+        .role = CLAY_STRING_CONST("City University of Hong Kong"),
+        .desc = CLAY_STRING_CONST("Bachelor of Social Sciences in Public Policy and Politics, Minor in Japanese Studies."),
+        .home = CLAY_STRING_CONST("Read papers on policy and politics, and picked up Japanese."),
+        .homeRole = CLAY_STRING_CONST("CityU HK"),
+        .homePeriod = CLAY_STRING_CONST("Done"),
+        .note = CLAY_STRING_CONST("Hong Kong"),
+        .logo = CLAY_STRING_CONST("/clay/images/cityu.png"),
+        .logoAspect = 480.0f / 271.0f,
+    },
+};
+#define EDUCATION_COUNT (sizeof(EDUCATION) / sizeof(EDUCATION[0]))
+
+#define SKILLS_PER_GROUP 10 // most in any one group
+#define SKILL_COLUMNS 2
+
+typedef struct {
+    Clay_String group;
+    struct { Clay_String name; Clay_String logo; } skills[SKILLS_PER_GROUP];
+} SkillGroup;
+
+static const SkillGroup SKILLS[] = {
+    { CLAY_STRING_CONST("Languages"), {
+        { CLAY_STRING_CONST("Java"), CLAY_STRING_CONST("/clay/images/skills/java.png") },
+        { CLAY_STRING_CONST("TypeScript"), CLAY_STRING_CONST("/clay/images/skills/typescript.png") },
+        { CLAY_STRING_CONST("JavaScript"), CLAY_STRING_CONST("/clay/images/skills/javascript.png") },
+        { CLAY_STRING_CONST("Python"), CLAY_STRING_CONST("/clay/images/skills/python.png") },
+        { CLAY_STRING_CONST("C"), CLAY_STRING_CONST("/clay/images/skills/c.png") },
+        { CLAY_STRING_CONST("C++"), CLAY_STRING_CONST("/clay/images/skills/cplusplus.png") },
+        { CLAY_STRING_CONST("SQL"), CLAY_STRING_CONST("/clay/images/skills/sql.png") },
+        { CLAY_STRING_CONST("CUDA"), CLAY_STRING_CONST("/clay/images/skills/nvidia.png") },
+        { CLAY_STRING_CONST("Racket"), CLAY_STRING_CONST("/clay/images/skills/racket.png") },
+        { CLAY_STRING_CONST("x86-64"), CLAY_STRING_CONST("/clay/images/skills/x86.png") },
+    } },
+    { CLAY_STRING_CONST("Backend"), {
+        { CLAY_STRING_CONST("Node.js"), CLAY_STRING_CONST("/clay/images/skills/nodejs.png") },
+        { CLAY_STRING_CONST("Fastify"), CLAY_STRING_CONST("/clay/images/skills/fastify.png") },
+        { CLAY_STRING_CONST("Spring"), CLAY_STRING_CONST("/clay/images/skills/spring.png") },
+        { CLAY_STRING_CONST("GraphQL"), CLAY_STRING_CONST("/clay/images/skills/graphql.png") },
+        { CLAY_STRING_CONST("WebSockets"), CLAY_STRING_CONST("/clay/images/skills/websockets.png") },
+        { CLAY_STRING_CONST("Redis"), CLAY_STRING_CONST("/clay/images/skills/redis.png") },
+        { CLAY_STRING_CONST("MySQL"), CLAY_STRING_CONST("/clay/images/skills/mysql.png") },
+        { CLAY_STRING_CONST("SQLite"), CLAY_STRING_CONST("/clay/images/skills/sqlite.png") },
+    } },
+    { CLAY_STRING_CONST("Tools"), {
+        { CLAY_STRING_CONST("Git"), CLAY_STRING_CONST("/clay/images/skills/git.png") },
+        { CLAY_STRING_CONST("GitLab CI"), CLAY_STRING_CONST("/clay/images/skills/gitlab.png") },
+        { CLAY_STRING_CONST("Docker"), CLAY_STRING_CONST("/clay/images/skills/docker.png") },
+        { CLAY_STRING_CONST("AWS"), CLAY_STRING_CONST("/clay/images/skills/amazonwebservices.png") },
+        { CLAY_STRING_CONST("Linux"), CLAY_STRING_CONST("/clay/images/skills/linux.png") },
+        { CLAY_STRING_CONST("Shell"), CLAY_STRING_CONST("/clay/images/skills/bash.png") },
+    } },
+    { CLAY_STRING_CONST("Testing"), {
+        { CLAY_STRING_CONST("Selenium"), CLAY_STRING_CONST("/clay/images/skills/selenium.png") },
+        { CLAY_STRING_CONST("JUnit"), CLAY_STRING_CONST("/clay/images/skills/junit.png") },
+        { CLAY_STRING_CONST("GoogleTest"), CLAY_STRING_CONST("/clay/images/skills/googletest.png") },
+        { CLAY_STRING_CONST("RackUnit"), CLAY_STRING_CONST("/clay/images/skills/racket.png") },
+        { CLAY_STRING_CONST("Chai"), CLAY_STRING_CONST("/clay/images/skills/chai.png") },
+    } },
+};
+#define SKILLS_COUNT (sizeof(SKILLS) / sizeof(SKILLS[0]))
+
+// Extras show under an interest on its tab, not on the home page. Any can be
+// left out. To add some:
+//     .links  = { { CLAY_STRING_CONST("label"), CLAY_STRING_CONST("https://...") } },
+//     .photos = { { CLAY_STRING_CONST("/clay/images/x.jpg"), 3.0f / 2.0f } }, // width / height
+//     .spotify = { CLAY_STRING_CONST("https://open.spotify.com/embed/album/<id>") }, // or embed/playlist/<id>
+//     .videos = { CLAY_STRING_CONST("https://www.youtube-nocookie.com/embed/<id>") },
+#define INTEREST_EXTRAS 6 // most of each, per interest
+#define INTEREST_GUTTER 34 // the icon and the gap after it
+
 typedef struct {
     Clay_String icon;   // optional; the text column stays aligned either way
     Clay_String text;
+    struct { Clay_String label; Clay_String url; } links[INTEREST_EXTRAS];
+    struct { Clay_String src; float aspect; } photos[INTEREST_EXTRAS];
+    Clay_String spotify[INTEREST_EXTRAS]; // the /embed/ form of the address
+    Clay_String videos[INTEREST_EXTRAS];  // likewise
 } Interest;
 
 static const Interest INTERESTS[] = {
     { .icon = CLAY_STRING_CONST("\xf0\x9f\x93\xb7"),
-      .text = CLAY_STRING_CONST("Walking around town with a camera \xe2\x80\x94 mostly Hong Kong, Japan, and Canada.") },
+      .text = CLAY_STRING_CONST("Walking around town with a camera \xe2\x80\x94 mostly Hong Kong, Japan, and Canada."),
+      .photos = {
+          { CLAY_STRING_CONST("/clay/images/photo_crow.jpg"), 768.0f / 1024.0f },
+          { CLAY_STRING_CONST("/clay/images/photo_fog.jpg"), 1024.0f / 768.0f },
+          { CLAY_STRING_CONST("/clay/images/photo_statue.jpg"), 1961.0f / 1300.0f },
+          { CLAY_STRING_CONST("/clay/images/photo_torii.jpg"), 975.0f / 1300.0f },
+      } },
     { .icon = CLAY_STRING_CONST("\xf0\x9f\x8e\xb5"),
-      .text = CLAY_STRING_CONST("Music with no discernible pattern: Cantopop, J-pop, classical, jazz, musicals, film scores.") },
+      .text = CLAY_STRING_CONST("Music with no discernible pattern: Cantopop, J-pop, classical, jazz, musicals, film scores."),
+      .spotify = {
+          CLAY_STRING_CONST("https://open.spotify.com/embed/album/4gsij82NzREEwKhC0dTvHE"), // strobo, Vaundy
+          CLAY_STRING_CONST("https://open.spotify.com/embed/album/0eYZtVRBgZDpEibSKVri8P"), // Ninin-sho, Yorushika
+          CLAY_STRING_CONST("https://open.spotify.com/embed/album/2G4AUqfwxcV1UdQjm2ouYr"), // Ghost Stories, Coldplay
+          CLAY_STRING_CONST("https://open.spotify.com/embed/album/561qUZZO6f2sILHUMlXmlM"), // A Symphonic Celebration, Joe Hisaishi
+          CLAY_STRING_CONST("https://open.spotify.com/embed/album/1LvZUmULkYj2c3oxIZhbkX"), // Island Songs, Olafur Arnalds
+          CLAY_STRING_CONST("https://open.spotify.com/embed/album/1jZT0aCKPT81niGnQnCE3W"), // Cantonese collection, Eason Chan
+      } },
     { .icon = CLAY_STRING_CONST("\xf0\x9f\x8e\xac"),
-      .text = CLAY_STRING_CONST("Anime and film \xe2\x80\x94 lately Frieren, Perfect Days, Chungking Express.") },
+      .text = CLAY_STRING_CONST("Anime and film \xe2\x80\x94 lately Frieren, Perfect Days, Chungking Express."),
+      // Official trailers, from the distributors' own channels.
+      .videos = {
+          CLAY_STRING_CONST("https://www.youtube-nocookie.com/embed/Iv8YO5BXCAQ"), // Perfect Days, MUBI
+          CLAY_STRING_CONST("https://www.youtube-nocookie.com/embed/OPCug9jyG9k"), // Chungking Express 4K, Block 2
+      } },
     { .icon = CLAY_STRING_CONST("\xf0\x9f\x8e\xae"),
-      .text = CLAY_STRING_CONST("Games, lighter than they used to be: years of Apex and Monster Hunter, now Pokémon Champions.") },
+      .text = CLAY_STRING_CONST("Games, lighter than they used to be: years of Apex and Monster Hunter, now Pokémon Champions."),
+      // Ranked result, cropped to leave out the player name and trainer ID.
+      .photos = { { CLAY_STRING_CONST("/clay/images/game_pokemon.jpg"), 2212.0f / 1096.0f } } },
 };
 #define INTERESTS_COUNT (sizeof(INTERESTS) / sizeof(INTERESTS[0]))
 
@@ -296,25 +402,56 @@ Clay_String* FrameAllocateString(Clay_String string) {
 uint32_t ACTIVE_FILTER = LANG_ALL;
 
 typedef enum {
-    SECTION_PROJECTS = 0,
+    SECTION_HOME = 0,
+    SECTION_PROJECTS,
     SECTION_EXPERIENCE,
+    SECTION_EDUCATION,
     SECTION_INTERESTS,
     SECTION_COUNT
 } Section;
 
 static const Clay_String SECTION_LABELS[SECTION_COUNT] = {
+    CLAY_STRING_CONST("Home"),
     CLAY_STRING_CONST("Projects"),
     CLAY_STRING_CONST("Experience"),
+    CLAY_STRING_CONST("Education"),
     CLAY_STRING_CONST("Interests"),
 };
 
-uint32_t ACTIVE_SECTION = SECTION_PROJECTS;
-// Switching tabs while scrolled down would otherwise strand you mid-section.
+uint32_t ACTIVE_SECTION = SECTION_HOME;
+// Switching pages while scrolled down would otherwise strand you mid-section.
 bool resetScrollNextFrame = false;
 
-void HandleThemeToggle(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
+// The sideways-scrolling rows on the home page, by element id.
+enum { CAROUSEL_PROJECTS = 0, CAROUSEL_SKILLS };
+static const Clay_String CAROUSELS[] = {
+    CLAY_STRING_CONST("HomeCarousel"),
+    CLAY_STRING_CONST("SkillCarousel"),
+};
+
+// Which carousel should move, and the scroll position to move it to; -1 is
+// none. index.html reads these after each frame, scrolls the element and resets
+// the position, since the browser owns the scroll offset. A position, not a
+// distance, because the row may move on before index.html gets to it.
+uint32_t CAROUSEL_TARGET = 0;
+int32_t CAROUSEL_TO = -1;
+
+// The carousel index.html keeps drifting in a loop: its element id, 0 when it is
+// not on screen, and the width of one copy of its contents.
+uint32_t LOOP_TARGET = 0;
+int32_t LOOP_PERIOD = 0;
+
+// Where each row was last sent, so presses during a slide count from there and
+// not from wherever the row happens to be part-way through; and where it is now.
+float carouselHeading[2] = { -1, -1 };
+float carouselAt[2] = {};
+
+void HandleCarouselButton(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
     if (pointerInfo.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME) {
-        THEME_INDEX = THEME_INDEX == 0 ? 1 : 0;
+        uint32_t carousel = elementId.offset / 2;
+        carouselHeading[carousel] = carouselAt[carousel] + (int32_t)userData;
+        CAROUSEL_TARGET = Clay_GetElementId(CAROUSELS[carousel]).id; // two buttons each
+        CAROUSEL_TO = (int32_t)(carouselHeading[carousel] + 0.5f);
     }
 }
 
@@ -324,9 +461,43 @@ void HandleFilterButton(Clay_ElementId elementId, Clay_PointerData pointerInfo, 
     }
 }
 
-void HandleTabButton(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
+// Where index.html should scroll to when the page changes. Opening a project
+// from the home page sets targetProject, and the row's position is filled in
+// once the Projects page has been laid out.
+int32_t SCROLL_TO = 0;
+int32_t targetProject = -1;
+
+// The enlarged photo, as 1 + its index across all interests; 0 is closed.
+// index.html also clears this when Escape is pressed.
+uint32_t LIGHTBOX = 0;
+
+void HandlePhoto(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
+    if (pointerInfo.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME) {
+        LIGHTBOX = (uint32_t)userData;
+    }
+}
+
+// Set when the footer link is pressed; index.html scrolls up and clears it.
+uint32_t BACK_TO_TOP = 0;
+
+void HandleBackToTop(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
+    if (pointerInfo.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME) {
+        BACK_TO_TOP = 1;
+    }
+}
+
+void HandleProjectLink(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
+    if (pointerInfo.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME) {
+        ACTIVE_SECTION = SECTION_PROJECTS;
+        ACTIVE_FILTER = LANG_ALL; // so the row is sure to be there
+        targetProject = (int32_t)userData;
+    }
+}
+
+void HandleSectionLink(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
     if (pointerInfo.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME && ACTIVE_SECTION != (uint32_t)userData) {
         ACTIVE_SECTION = (uint32_t)userData;
+        SCROLL_TO = 0;
         resetScrollNextFrame = true;
     }
 }
@@ -336,155 +507,353 @@ void HandleTabButton(Clay_ElementId elementId, Clay_PointerData pointerInfo, voi
 // Text that carries no pointer events, so hovering a parent still registers.
 #define PASSTHROUGH FrameAllocateCustomData((CustomHTMLData) { .disablePointerEvents = true })
 
-// The three sections are peers: this row is the only heading on the page, and
-// selecting a tab swaps the body beneath it.
-void TabButton(uint32_t section) {
+// How far each nav link is into its hover, 0 to 1, and the seconds it takes.
+float navHover[SECTION_COUNT] = {};
+float frameSeconds = 0;
+#define NAV_HOVER_TIME 0.3f
+
+// After yorushika.com's menu: dark text turns white on hover while a white
+// underline slides in from the left, then out to the right. The current page
+// stays dark, which also covers phones, where hover sticks after a tap.
+void NavLink(uint32_t section, bool mobileScreen) {
     bool active = ACTIVE_SECTION == section;
-    CLAY(CLAY_IDI("Tab", section), {
-        .layout = { .padding = { 0, 0, 0, 10 } },
-        .backgroundColor = T->bg,
-        .border = { .width = { .bottom = 2 }, .color = active ? T->ember : T->bg },
+    CLAY(CLAY_IDI("NavLink", section), {
+        .layout = { .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 1 },
+        .backgroundColor = T->band,
         .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
     }) {
-        bool hovered = Clay_Hovered();
-        Clay_OnHover(HandleTabButton, (void *)section);
+        bool entering = Clay_Hovered() && !active;
+        Clay_OnHover(HandleSectionLink, (void *)section);
+        float t = navHover[section] + (entering ? frameSeconds : -frameSeconds) / NAV_HOVER_TIME;
+        t = active || t < 0 ? 0 : (t > 1 ? 1 : t);
+        navHover[section] = t;
         CLAY_TEXT(SECTION_LABELS[section], CLAY_TEXT_CONFIG({
-            .fontSize = FS_LABEL, .fontId = FONT_ID_SANS_SEMI, .letterSpacing = 2,
-            .textColor = active ? T->accent : (hovered ? T->ember : T->textMuted),
+            .fontSize = mobileScreen ? FS_MONO : FS_META, .fontId = FONT_ID_SERIF_MEDIUM, .letterSpacing = mobileScreen ? 0 : TRACKING,
+            .textColor = {
+                T->text.r + (T->white.r - T->text.r) * t,
+                T->text.g + (T->white.g - T->text.g) * t,
+                T->text.b + (T->white.b - T->text.b) * t, 255 },
             .userData = PASSTHROUGH }));
-    }
-}
-
-void TabRow() {
-    CLAY(CLAY_ID("TabRow"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = 24, .childAlignment = { .y = CLAY_ALIGN_Y_BOTTOM } },
-        .border = { .width = { .bottom = 1 }, .color = T->rule },
-    }) {
-        for (uint32_t section = 0; section < SECTION_COUNT; section++) {
-            TabButton(section);
+        CLAY(CLAY_IDI("NavUnderlineRow", section), { .layout = {
+            .sizing = { CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(1) },
+            .childAlignment = { .x = entering ? CLAY_ALIGN_X_LEFT : CLAY_ALIGN_X_RIGHT },
+        } }) {
+            if (active || t > 0) {
+                CLAY(CLAY_IDI("NavUnderline", section), {
+                    .layout = { .sizing = { CLAY_SIZING_PERCENT(active ? 1 : t), CLAY_SIZING_FIXED(1) } },
+                    .backgroundColor = active ? T->text : T->white,
+                }) {}
+            }
         }
     }
 }
 
-// An icon + label pair that navigates on click, underlined like the rest of
-// the links in the design.
-void IconLink(int index, Clay_String label, Clay_String iconPath, Clay_String url) {
-    CLAY(CLAY_IDI("IconLink", index), {
-        .layout = { .childGap = 8, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER }, .padding = { 0, 0, 2, 3 } },
+// Full-width strip. Phones get smaller, tighter links so all five fit at 320px.
+void NavBar(bool mobileScreen) {
+    CLAY(CLAY_ID("Nav"), {
+        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = mobileScreen ? (windowWidth < 360 ? 6 : 12) : 24, .childAlignment = { .x = CLAY_ALIGN_X_CENTER }, .padding = { 8, 8, 12, 12 } },
+        .backgroundColor = T->band,
+        .border = { .width = { .bottom = 1 }, .color = T->line },
+    }) {
+        for (uint32_t section = 0; section < SECTION_COUNT; section++) {
+            NavLink(section, mobileScreen);
+        }
+    }
+}
+
+// A link with an optional icon, underlined in the text colour.
+void IconLink(Clay_ElementId id, Clay_String label, Icon icon, Clay_String url) {
+    CLAY(id, {
+        .layout = { .childGap = 6, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER }, .padding = { 0, 0, 0, 1 } },
         .backgroundColor = T->bg,
-        .border = { .width = { .bottom = 1 }, .color = Clay_Hovered() ? T->madder : T->rule },
+        .border = { .width = { .bottom = 1 }, .color = Clay_Hovered() ? T->accent : T->text },
         .userData = FrameAllocateCustomData((CustomHTMLData) { .link = url, .cursorPointer = true }),
     }) {
         bool hovered = Clay_Hovered();
-        CLAY(CLAY_IDI("IconLinkImage", index), {
-            .layout = { .sizing = { CLAY_SIZING_FIXED(14) } },
-            .aspectRatio = { 1 },
-            .image = { .imageData = FrameAllocateString(iconPath) },
-        }) {}
+        if (icon.normal.length > 0) {
+            CLAY_AUTO_ID({
+                .layout = { .sizing = { CLAY_SIZING_FIXED(14) } },
+                .aspectRatio = { 1 },
+                .image = { .imageData = FrameAllocateString(hovered ? icon.hover : icon.normal) },
+            }) {}
+        }
         CLAY_TEXT(label, CLAY_TEXT_CONFIG({
-            .fontSize = FS_META, .fontId = FONT_ID_MONO,
-            .textColor = hovered ? T->madder : T->textMuted,
+            .fontSize = FS_BODY, .fontId = FONT_ID_SERIF,
+            .textColor = hovered ? T->accent : T->text,
             .userData = PASSTHROUGH }));
     }
 }
 
+// Filled with the nav strip's teal when chosen or hovered, like the menu and
+// the employer tags. The text stays dark, since white on this teal is faint.
 void FilterButton(uint32_t lang) {
     bool active = ACTIVE_FILTER == lang;
     CLAY(CLAY_IDI("FilterButton", lang), {
-        .layout = { .padding = { 7, 7, 2, 2 } },
-        .backgroundColor = active ? T->ember : (Clay_Hovered() ? T->rule : T->bg),
+        .layout = { .padding = { 8, 8, 3, 3 } },
+        .backgroundColor = active || Clay_Hovered() ? T->band : T->bg,
+        .border = { .width = { 1, 1, 1, 1 }, .color = active || Clay_Hovered() ? T->band : T->text },
         .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
     }) {
-        bool hovered = Clay_Hovered();
         Clay_OnHover(HandleFilterButton, (void *)lang);
         CLAY_TEXT(FILTER_LABELS[lang], CLAY_TEXT_CONFIG({
-            .fontSize = FS_SMALL, .fontId = FONT_ID_MONO,
-            .textColor = active ? T->onAccent : (hovered ? T->ember : T->textMuted),
-            .userData = PASSTHROUGH }));
+            .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = T->text, .userData = PASSTHROUGH }));
     }
 }
 
-// The shared three-column rhythm behind both the project and experience
-// lists: a fixed date gutter, a flexible body, and a trailing slot holding
-// either a link (projects) or a logo (experience). Both are optional - the
-// description is capped at 380px, so the trailing slot sits in space the text
-// never uses.
-// A row carries either a logo (experience) or a thumbnail (projects), never
-// both, so one aspect parameter serves whichever is present.
-void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String gutter, Clay_String title, Clay_String desc, Clay_String meta, Clay_String linkLabel, Clay_String linkIcon, Clay_String url, Clay_String logo, float imageAspect, Clay_String thumb, int index) {
+void PageTitle(Clay_String title) {
+    CLAY_TEXT(title, CLAY_TEXT_CONFIG({ .fontSize = FS_H1, .fontId = FONT_ID_SERIF_MEDIUM, .textColor = T->text }));
+}
+
+// Title with its date trailing in grey; stacked on mobile, where the longer
+// periods would not fit beside it.
+void TitleAndDate(bool mobileScreen, Clay_String title, Clay_String date) {
+    CLAY_AUTO_ID({ .layout = {
+        .layoutDirection = mobileScreen ? CLAY_TOP_TO_BOTTOM : CLAY_LEFT_TO_RIGHT,
+        .childGap = mobileScreen ? 2 : 8,
+        .childAlignment = { .y = mobileScreen ? CLAY_ALIGN_Y_TOP : CLAY_ALIGN_Y_BOTTOM },
+    } }) {
+        CLAY_TEXT(title, CLAY_TEXT_CONFIG({ .fontSize = FS_TITLE, .fontId = FONT_ID_SERIF_MEDIUM, .textColor = T->text }));
+        CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 0, mobileScreen ? 0 : 2 } } }) {
+            CLAY_TEXT(date, CLAY_TEXT_CONFIG({ .fontSize = FS_META, .fontId = FONT_ID_SERIF, .textColor = T->textMuted }));
+        }
+    }
+}
+
+// Fitted inside one box, so wide wordmarks and squarer marks carry similar
+// weight. With column set, the box keeps its full width and narrower logos
+// centre in it, which lines them up from row to row.
+void Logo(Clay_ElementId id, Clay_String logo, float aspect, float maxWidth, float maxHeight, bool column) {
+    float width = maxHeight * aspect;
+    if (width > maxWidth) { width = maxWidth; }
+    CLAY_AUTO_ID({ .layout = {
+        .sizing = { column ? CLAY_SIZING_FIXED(maxWidth) : CLAY_SIZING_FIT(0) },
+        .childAlignment = { .x = CLAY_ALIGN_X_CENTER },
+    } }) {
+        CLAY(id, {
+            .layout = { .sizing = { CLAY_SIZING_FIXED(width) } },
+            .aspectRatio = { aspect },
+            .image = { .imageData = FrameAllocateString(logo) },
+        }) {}
+    }
+}
+
+// The employer in a square teal tag, after the category tags on yorushika.com.
+// No tracking on phones, so the longest name stays on one line.
+void OrgLine(bool mobileScreen, Clay_String org, Clay_String note) {
+    CLAY_AUTO_ID({ .layout = {
+        .layoutDirection = mobileScreen ? CLAY_TOP_TO_BOTTOM : CLAY_LEFT_TO_RIGHT,
+        .childGap = mobileScreen ? 6 : 10,
+        .childAlignment = { .y = mobileScreen ? CLAY_ALIGN_Y_TOP : CLAY_ALIGN_Y_CENTER },
+    } }) {
+        if (org.length > 0) {
+            CLAY_AUTO_ID({ .layout = { .padding = { 8, 7, 2, 3 } }, .backgroundColor = T->band }) {
+                CLAY_TEXT(org, CLAY_TEXT_CONFIG({ .fontSize = FS_MONO, .fontId = FONT_ID_SERIF_MEDIUM, .letterSpacing = mobileScreen ? 0 : TRACKING, .textColor = T->white }));
+            }
+        }
+        if (note.length > 0) {
+            CLAY_TEXT(note, CLAY_TEXT_CONFIG({ .fontSize = FS_META, .fontId = FONT_ID_SERIF, .textColor = T->textMuted }));
+        }
+    }
+}
+
+// The shared row behind both the project and experience lists: text on the
+// left, artwork on the right. A row carries either a logo (experience) or a
+// thumbnail (projects), never both, so one aspect parameter serves whichever
+// is present. The link is optional too.
+void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String date, Clay_String title, Clay_String org, Clay_String note, Clay_String desc, Clay_String stack, Clay_String linkLabel, Icon linkIcon, Clay_String url, Clay_String logo, float imageAspect, Clay_String thumb, int index) {
     CLAY(id, {
         .layout = {
             .sizing = { CLAY_SIZING_GROW(0) },
             .layoutDirection = mobileScreen ? CLAY_TOP_TO_BOTTOM : CLAY_LEFT_TO_RIGHT,
-            .childGap = mobileScreen ? 4 : 24,
-            .padding = { 0, 0, 24, 24 },
+            .childGap = mobileScreen ? 14 : 24,
+            // Centres the artwork against the text; no effect when stacked.
+            .childAlignment = { .y = CLAY_ALIGN_Y_CENTER },
+            .padding = { 0, 0, 20, 20 },
         },
         .border = { .width = { .bottom = 1 }, .color = T->rule },
     }) {
-        CLAY_AUTO_ID({ .layout = { .sizing = { mobileScreen ? CLAY_SIZING_FIT(0) : CLAY_SIZING_FIXED(156) }, .padding = { 0, 0, 3, 0 } } }) {
-            CLAY_TEXT(gutter, CLAY_TEXT_CONFIG({ .fontSize = FS_SMALL, .fontId = FONT_ID_MONO, .textColor = T->textSubtle }));
-        }
-        CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 6 } }) {
-            CLAY_TEXT(title, CLAY_TEXT_CONFIG({ .fontSize = FS_TITLE, .fontId = FONT_ID_SANS_SEMI, .textColor = T->text }));
-            CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(.max = 480) } } }) {
-                CLAY_TEXT(desc, CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SANS, .lineHeight = 24, .textColor = T->textMuted }));
+        CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 8 } }) {
+            TitleAndDate(mobileScreen, title, date);
+            if (org.length > 0 || note.length > 0) {
+                OrgLine(mobileScreen, org, note);
             }
-            CLAY_TEXT(meta, CLAY_TEXT_CONFIG({ .fontSize = FS_SMALL, .fontId = FONT_ID_MONO, .textColor = T->textSubtle }));
+            CLAY_TEXT(desc, CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .lineHeight = BODY_LINE, .textColor = T->text }));
+            if (stack.length > 0) {
+                CLAY_TEXT(stack, CLAY_TEXT_CONFIG({ .fontSize = FS_MONO, .fontId = FONT_ID_MONO, .textColor = T->textMuted }));
+            }
+            if (linkLabel.length > 0) {
+                IconLink(CLAY_IDI("EntryLink", index), linkLabel, linkIcon, url);
+            }
         }
-        // Artwork stacks above the link rather than beside it, so the pair
-        // never has to share the row's spare width.
-        bool showThumb = thumb.length > 0;
-        bool showLogo = logo.length > 0;
-        if (showThumb || showLogo || linkLabel.length > 0) {
-            CLAY(CLAY_IDI("EntryTrailing", index), {
-                .layout = {
-                    .layoutDirection = CLAY_TOP_TO_BOTTOM,
-                    .childGap = 10,
-                    // A lone logo rides the middle of the entry; a thumbnail
-                    // stack stays aligned with the top of the text.
-                    .sizing = { .height = showLogo ? CLAY_SIZING_GROW(0) : CLAY_SIZING_FIT(0) },
-                    .childAlignment = { .x = mobileScreen ? CLAY_ALIGN_X_LEFT : CLAY_ALIGN_X_RIGHT,
-                                        .y = showLogo ? CLAY_ALIGN_Y_CENTER : CLAY_ALIGN_Y_TOP },
-                    .padding = { 0, 0, mobileScreen ? 14 : (showLogo ? 0 : 3), 0 },
-                },
+        if (thumb.length > 0) {
+            CLAY(CLAY_IDI("EntryThumb", index), {
+                .layout = { .sizing = { mobileScreen ? CLAY_SIZING_GROW(0) : CLAY_SIZING_FIXED(THUMB_WIDTH) } },
+                // The box takes the image's own ratio, so nothing is
+                // cropped or letterboxed. 0 falls back to 16:10.
+                .aspectRatio = { imageAspect > 0 ? imageAspect : THUMB_ASPECT },
+                .image = { .imageData = FrameAllocateString(thumb) },
+            }) {}
+        }
+        if (logo.length > 0) {
+            Logo(CLAY_IDI("EntryLogo", index), logo, imageAspect, LOGO_WIDTH, LOGO_HEIGHT, !mobileScreen);
+        }
+    }
+}
+
+// -- Pages ----------------------------------------------------------------
+
+// A section heading on the home page that opens the full section. Plain text:
+// size and the space above it do the separating.
+void HomeHeading(uint32_t section) {
+    CLAY(CLAY_IDI("HomeHeading", section), {
+        .layout = { .padding = { 0, 0, 0, 2 } }, // keeps the border off descenders
+        .backgroundColor = T->bg,
+        .border = { .width = { .bottom = 1 }, .color = Clay_Hovered() ? T->accent : T->bg },
+        .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
+    }) {
+        bool hovered = Clay_Hovered();
+        Clay_OnHover(HandleSectionLink, (void *)section);
+        CLAY_TEXT(SECTION_LABELS[section], CLAY_TEXT_CONFIG({
+            .fontSize = FS_H2, .fontId = FONT_ID_SERIF_MEDIUM, .textColor = hovered ? T->accent : T->text, .userData = PASSTHROUGH }));
+    }
+}
+
+// Just the arrow: dark, teal on hover, faint when there is nowhere to go.
+void CarouselButton(int index, Clay_String label, int32_t step, bool enabled) {
+    CLAY(CLAY_IDI("CarouselButton", index), {
+        .layout = { .sizing = { CLAY_SIZING_FIXED(32), CLAY_SIZING_FIXED(28) }, .childAlignment = { CLAY_ALIGN_X_CENTER, CLAY_ALIGN_Y_CENTER } },
+        .backgroundColor = T->bg,
+        .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
+    }) {
+        bool hovered = Clay_Hovered();
+        Clay_OnHover(HandleCarouselButton, (void *)step);
+        CLAY_TEXT(label, CLAY_TEXT_CONFIG({
+            .fontSize = FS_H2, .fontId = FONT_ID_SERIF, .textColor = !enabled ? T->rule : (hovered ? T->accent : T->text), .userData = PASSTHROUGH }));
+    }
+}
+
+// A heading with the two buttons that move the row beneath it.
+void CarouselHeader(uint32_t carousel) {
+    Clay_ScrollContainerData scroll = Clay_GetScrollContainerData(Clay_GetElementId(CAROUSELS[carousel]));
+    float x = scroll.found ? -scroll.scrollPosition->x : 0;
+    bool loops = carousel == CAROUSEL_SKILLS;
+    bool atEnd = !loops && scroll.found && x + scroll.scrollContainerDimensions.width >= scroll.contentDimensions.width - 1;
+    // One item per press, so the row always comes to rest with an item at its
+    // left edge. Skill cards are evenly spaced; project cells are measured.
+    // Counting from where the row is heading keeps quick presses adding up.
+    carouselAt[carousel] = x;
+    float period = SKILLS_COUNT * (SKILL_CARD_WIDTH + CELL_GAP);
+    float heading = carouselHeading[carousel];
+    if (heading >= 0 && loops) { // the loop may have hopped a copy over since
+        while (heading - x > period / 2) { heading -= period; }
+        while (x - heading > period / 2) { heading += period; }
+    }
+    if (heading >= 0 && (heading - x < 2 && x - heading < 2)) { heading = -1; } // arrived
+    carouselHeading[carousel] = heading;
+    float from = heading >= 0 ? heading : x;
+    float back = 0, forward = 0;
+    if (loops) {
+        // The row drifts, so the nearest edge may be only a few pixels off and a
+        // press would barely move it. Skip to an edge at least a third of a card
+        // away, so every press moves visibly.
+        float pitch = SKILL_CARD_WIDTH + CELL_GAP;
+        float least = pitch / 3;
+        forward = ((int32_t)((from + least) / pitch) + 1) * pitch - x;
+        float b = from - least;
+        int32_t k = (int32_t)(b / pitch);
+        if (k * pitch >= b) { k--; }
+        back = (k + 1) * pitch <= b ? (k + 1) * pitch - x : k * pitch - x;
+    } else if (scroll.found) {
+        Clay_ElementData row = Clay_GetElementData(Clay_GetElementId(CAROUSELS[carousel]));
+        for (uint32_t i = 0; i < PROJECT_COUNT; i++) {
+            float start = Clay_GetElementData(CLAY_IDI("HomeCell", i)).boundingBox.x - row.boundingBox.x;
+            if (start < from - 2) { back = start - x; }
+            if (start > from + 2 && forward == 0) { forward = start - x; }
+        }
+    }
+
+    CLAY(CLAY_IDI("CarouselHeader", carousel), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = 6, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER } } }) {
+        if (carousel == CAROUSEL_PROJECTS) {
+            HomeHeading(SECTION_PROJECTS);
+        } else {
+            // Skills has no page of its own, so its heading is not a link.
+            CLAY_TEXT(CLAY_STRING("Skills"), CLAY_TEXT_CONFIG({ .fontSize = FS_H2, .fontId = FONT_ID_SERIF_MEDIUM, .textColor = T->text }));
+        }
+        CLAY_AUTO_ID({ .layout = { .sizing = { .width = CLAY_SIZING_GROW(0) } } }) {}
+        CarouselButton(carousel * 2, CLAY_STRING("\xe2\x80\xb9"), (int32_t)back, loops || x > 0);
+        CarouselButton(carousel * 2 + 1, CLAY_STRING("\xe2\x80\xba"), (int32_t)forward, !atEnd);
+    }
+}
+
+// Every project in one sideways-scrolling row: swipe, trackpad or the buttons.
+void ProjectCarousel() {
+    CarouselHeader(CAROUSEL_PROJECTS);
+    CLAY(CLAY_ID("HomeCarousel"), {
+        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = CELL_GAP },
+        .clip = { .horizontal = true, .childOffset = Clay_GetScrollOffset() },
+    }) {
+        for (uint32_t i = 0; i < PROJECT_COUNT; i++) {
+            float aspect = PROJECTS[i].homeAspect > 0 ? PROJECTS[i].homeAspect
+                         : PROJECTS[i].thumbAspect > 0 ? PROJECTS[i].thumbAspect : THUMB_ASPECT;
+            CLAY(CLAY_IDI("HomeCell", i), {
+                .layout = { .sizing = { CLAY_SIZING_FIXED(CELL_HEIGHT * aspect) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 8, .padding = { 0, 0, 0, 4 } },
+                .backgroundColor = T->bg,
+                .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
             }) {
-                if (showThumb) {
-                    CLAY(CLAY_IDI("EntryThumb", index), {
-                        .layout = { .sizing = { CLAY_SIZING_FIXED(THUMB_WIDTH) } },
-                        // The box takes the image's own ratio, so nothing is
-                        // cropped or letterboxed. 0 falls back to 16:10.
-                        .aspectRatio = { imageAspect > 0 ? imageAspect : THUMB_ASPECT },
-                        .image = { .imageData = FrameAllocateString(thumb) },
-                    }) {}
-                }
-                // Height-locked so logos of different proportions share a
-                // baseline; width follows from the aspect ratio.
-                if (showLogo) {
-                    CLAY(CLAY_IDI("EntryLogo", index), {
-                        .layout = { .sizing = { .height = CLAY_SIZING_FIXED(LOGO_HEIGHT) } },
-                        .aspectRatio = { imageAspect },
-                        .image = { .imageData = FrameAllocateString(logo) },
-                    }) {}
-                }
-                if (linkLabel.length > 0) {
-                    CLAY(CLAY_IDI("EntryLink", index), {
-                        .layout = { .childGap = 8, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER }, .padding = { 0, 0, 0, 2 } },
+                bool hovered = Clay_Hovered();
+                Clay_OnHover(HandleProjectLink, (void *)i);
+                CLAY(CLAY_IDI("HomeThumb", i), {
+                    .layout = { .sizing = { CLAY_SIZING_GROW(0) } },
+                    .aspectRatio = { aspect },
+                    .image = { .imageData = FrameAllocateString(PROJECTS[i].thumb) },
+                    .border = { .width = { 1, 1, 1, 1 }, .color = T->rule },
+                }) {}
+                CLAY_TEXT(PROJECTS[i].title, CLAY_TEXT_CONFIG({
+                    .fontSize = FS_META, .fontId = FONT_ID_SERIF,
+                    .textColor = hovered ? T->accent : T->text, .userData = PASSTHROUGH }));
+            }
+        }
+    }
+}
+
+// A job or a degree in brief: one line of text and a small logo on the right.
+void HomeEntry(uint32_t section, uint32_t i, const Experience *e, bool mobileScreen) {
+    CLAY(CLAY_IDI("HomeEntry", section * 100 + i), { .layout = {
+        .sizing = { CLAY_SIZING_GROW(0) }, .childGap = 16, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER },
+        .padding = { 0, 0, 4, 4 },
+    } }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 4 } }) {
+            TitleAndDate(mobileScreen,
+                e->homeRole.length > 0 ? e->homeRole : e->role,
+                e->homePeriod.length > 0 ? e->homePeriod : e->period);
+            CLAY_TEXT(e->home, CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .lineHeight = BODY_LINE, .textColor = T->text }));
+        }
+        Logo(CLAY_IDI("HomeLogo", section * 100 + i), e->logo, e->logoAspect, HOME_LOGO_WIDTH, HOME_LOGO_HEIGHT, true);
+    }
+}
+
+// Two to a row. Widths are shared out by aspect ratio, so both photos come out
+// the same height and the row fills the column with nothing cropped.
+void InterestPhotos(uint32_t i) {
+    const Interest *interest = &INTERESTS[i];
+    if (interest->photos[0].src.length == 0) { return; }
+    CLAY(CLAY_IDI("InterestPhotos", i), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = PHOTO_GAP } }) {
+        for (uint32_t row = 0; row < INTEREST_EXTRAS && interest->photos[row].src.length > 0; row += 2) {
+            float total = interest->photos[row].aspect + (row + 1 < INTEREST_EXTRAS ? interest->photos[row + 1].aspect : 0);
+            CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = PHOTO_GAP } }) {
+                for (uint32_t n = row; n < row + 2 && n < INTEREST_EXTRAS && interest->photos[n].src.length > 0; n++) {
+                    uint32_t index = i * INTEREST_EXTRAS + n;
+                    CLAY(CLAY_IDI("InterestPhotoButton", index), {
+                        .layout = { .sizing = { CLAY_SIZING_PERCENT(interest->photos[n].aspect / total) } },
                         .backgroundColor = T->bg,
-                        .border = { .width = { .bottom = 1 }, .color = Clay_Hovered() ? T->madder : T->rule },
-                        .userData = FrameAllocateCustomData((CustomHTMLData) { .link = url, .cursorPointer = true }),
+                        .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
                     }) {
-                        // Optional, matching the icon + label pairs in the header.
-                        if (linkIcon.length > 0) {
-                            CLAY(CLAY_IDI("EntryLinkIcon", index), {
-                                .layout = { .sizing = { CLAY_SIZING_FIXED(14) } },
-                                .aspectRatio = { 1 },
-                                .image = { .imageData = FrameAllocateString(linkIcon) },
-                            }) {}
-                        }
-                        CLAY_TEXT(linkLabel, CLAY_TEXT_CONFIG({
-                            .fontSize = FS_SMALL, .fontId = FONT_ID_MONO,
-                            .textColor = Clay_Hovered() ? T->madder : T->textMuted,
-                            .userData = PASSTHROUGH }));
+                        Clay_OnHover(HandlePhoto, (void *)(index + 1));
+                        CLAY(CLAY_IDI("InterestPhoto", index), {
+                            .layout = { .sizing = { CLAY_SIZING_GROW(0) } },
+                            .aspectRatio = { interest->photos[n].aspect },
+                            .image = { .imageData = FrameAllocateString(interest->photos[n].src) },
+                        }) {}
                     }
                 }
             }
@@ -492,58 +861,171 @@ void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String gutter, Clay_Str
     }
 }
 
-// -- Sections -------------------------------------------------------------
-
-void HeaderBar() {
-    CLAY(CLAY_ID("Header"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER }, .padding = { 0, 0, 36, 0 } },
-    }) {
-        CLAY_TEXT(CLAY_STRING("Calvin Yeung"), CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SANS_SEMI, .textColor = T->text }));
-        CLAY(CLAY_ID("HeaderSpacer"), { .layout = { .sizing = { .width = CLAY_SIZING_GROW(0) } } }) {}
-        CLAY(CLAY_ID("ThemeToggle"), {
-            .layout = { .padding = { 0, 0, 2, 3 } },
-            .backgroundColor = T->bg,
-            .border = { .width = { .bottom = 1 }, .color = Clay_Hovered() ? T->ember : T->bg },
-            .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
-        }) {
-            bool hovered = Clay_Hovered();
-            Clay_OnHover(HandleThemeToggle, 0);
-            CLAY_TEXT(T->toggleLabel, CLAY_TEXT_CONFIG({
-                .fontSize = FS_SMALL, .fontId = FONT_ID_MONO,
-                .textColor = hovered ? T->ember : T->textMuted,
-                .userData = PASSTHROUGH }));
-        }
-    }
-}
-
-void IntroSection(float gap) {
-    CLAY(CLAY_ID("Intro"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .padding = { 0, 0, (uint16_t)(gap * 1.1f), (uint16_t)gap } },
-    }) {
-        CLAY(CLAY_ID("IntroLede"), { .layout = { .sizing = { CLAY_SIZING_GROW(.max = 512) } } }) {
-            CLAY_TEXT(CLAY_STRING("Came to computing from political science. Now at UBC, drawn to the layers underneath \xe2\x80\x94 networks, operating systems, databases, types, and language runtimes."), CLAY_TEXT_CONFIG({
-                .fontSize = FS_LEDE, .fontId = FONT_ID_SANS, .lineHeight = desktopType ? 30 : 27, .textColor = T->text }));
-        }
-        CLAY(CLAY_ID("IntroSpacer"), { .layout = { .sizing = { .height = CLAY_SIZING_FIXED(32) } } }) {}
-        CLAY(CLAY_ID("IntroLinks"), { .layout = { .childGap = 20, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER } } }) {
-            IconLink(1, CLAY_STRING("GitHub"), T->iconGithub, CLAY_STRING("https://github.com/calvinKLyeung"));
-            IconLink(2, CLAY_STRING("LinkedIn"), T->iconLinkedin, CLAY_STRING("https://www.linkedin.com/in/calvin-kin-lok-yeung"));
-            // IconLink(3, CLAY_STRING("R\xc3\xa9sum\xc3\xa9"), T->iconResume, CLAY_STRING("/resume.pdf"));
-        }
-    }
-}
-
-void ProjectsSection(bool mobileScreen, float gap) {
-    CLAY(CLAY_ID("Projects"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .padding = { 0, 0, 0, (uint16_t)gap } },
-    }) {
-        CLAY(CLAY_ID("FilterRow"), {
-            .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = 4, .padding = { 0, 0, 14, 6 } },
-        }) {
-            // Right-aligned on desktop, flush left once the row would crowd.
-            if (!mobileScreen) {
-                CLAY(CLAY_ID("FilterRowSpacer"), { .layout = { .sizing = { .width = CLAY_SIZING_GROW(0) } } }) {}
+// Spotify players, two across, one on phones. An odd one out takes the whole row. index.html turns an image whose
+// address contains /embed/ into an iframe.
+void InterestPlayers(uint32_t i, bool mobileScreen) {
+    const Interest *interest = &INTERESTS[i];
+    if (interest->spotify[0].length == 0) { return; }
+    uint32_t perRow = mobileScreen ? 1 : 2;
+    CLAY(CLAY_IDI("InterestPlayers", i), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = CELL_GAP } }) {
+        for (uint32_t row = 0; row < INTEREST_EXTRAS && interest->spotify[row].length > 0; row += perRow) {
+            bool alone = row + 1 >= INTEREST_EXTRAS || interest->spotify[row + 1].length == 0;
+            CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = CELL_GAP } }) {
+                for (uint32_t n = row; n < row + perRow && n < INTEREST_EXTRAS && interest->spotify[n].length > 0; n++) {
+                    CLAY(CLAY_IDI("InterestPlayer", i * INTEREST_EXTRAS + n), {
+                        .layout = { .sizing = { CLAY_SIZING_PERCENT(alone ? 1.0f : 1.0f / perRow), CLAY_SIZING_FIXED(PLAYER_HEIGHT) } },
+                        .image = { .imageData = FrameAllocateString(interest->spotify[n]) },
+                    }) {}
+                }
             }
+        }
+    }
+}
+
+// Trailers in one row, stacked on phones.
+void InterestVideos(uint32_t i, bool mobileScreen) {
+    const Interest *interest = &INTERESTS[i];
+    if (interest->videos[0].length == 0) { return; }
+    CLAY(CLAY_IDI("InterestVideos", i), { .layout = {
+        .sizing = { CLAY_SIZING_GROW(0) }, .childGap = CELL_GAP,
+        .layoutDirection = mobileScreen ? CLAY_TOP_TO_BOTTOM : CLAY_LEFT_TO_RIGHT,
+    } }) {
+        for (uint32_t n = 0; n < INTEREST_EXTRAS && interest->videos[n].length > 0; n++) {
+            CLAY(CLAY_IDI("InterestVideo", i * INTEREST_EXTRAS + n), {
+                .layout = { .sizing = { CLAY_SIZING_GROW(0) } },
+                .aspectRatio = { 16.0f / 9.0f },
+                .image = { .imageData = FrameAllocateString(interest->videos[n]) },
+            }) {}
+        }
+    }
+}
+
+// Icon in a fixed gutter, text in its own column, so a wrapped second line
+// lines up with the first rather than the icon.
+void InterestRow(uint32_t i, bool showExtras, bool mobileScreen) {
+    const Interest *interest = &INTERESTS[i];
+    uint16_t pad = showExtras ? 20 : 0;
+    CLAY(CLAY_IDI("Interest", i), {
+        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 12, .padding = { 0, 0, pad, pad } },
+        .border = { .width = { .bottom = showExtras ? 1 : 0 }, .color = T->rule },
+    }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = INTEREST_GUTTER - 22 } }) {
+            CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_FIXED(22) } } }) {
+                // Emoji draw low in the line box; a shorter line lifts them
+                // level with the text.
+                CLAY_TEXT(interest->icon, CLAY_TEXT_CONFIG({
+                    .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .lineHeight = BODY_LINE - 8, .textColor = T->text }));
+            }
+            CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) } } }) {
+                CLAY_TEXT(interest->text, CLAY_TEXT_CONFIG({
+                    .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .lineHeight = BODY_LINE, .textColor = T->text }));
+            }
+        }
+        // Lined up with the text, except on phones, where they need the width.
+        if (showExtras) {
+            CLAY_AUTO_ID({ .layout = {
+                .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 12,
+                .padding = { mobileScreen ? 0 : INTEREST_GUTTER, 0, 0, 0 },
+            } }) {
+                if (interest->links[0].url.length > 0) {
+                    CLAY_AUTO_ID({ .layout = { .childGap = 16 } }) {
+                        for (uint32_t n = 0; n < INTEREST_EXTRAS && interest->links[n].url.length > 0; n++) {
+                            IconLink(CLAY_IDI("InterestLink", i * INTEREST_EXTRAS + n), interest->links[n].label, (Icon) {}, interest->links[n].url);
+                        }
+                    }
+                }
+                InterestPhotos(i);
+                InterestPlayers(i, mobileScreen);
+                InterestVideos(i, mobileScreen);
+            }
+        }
+    }
+}
+
+void InterestsPage(bool mobileScreen) {
+    CLAY(CLAY_ID("Interests"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM } }) {
+        PageTitle(SECTION_LABELS[SECTION_INTERESTS]);
+        for (uint32_t i = 0; i < INTERESTS_COUNT; i++) {
+            InterestRow(i, true, mobileScreen);
+        }
+    }
+}
+
+// One card per group, in a row that scrolls like the projects but loops.
+void HomeSkills() {
+    LOOP_TARGET = Clay_GetElementId(CAROUSELS[CAROUSEL_SKILLS]).id;
+    LOOP_PERIOD = SKILLS_COUNT * (SKILL_CARD_WIDTH + CELL_GAP);
+    CLAY(CLAY_ID("HomeSkills"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 10 } }) {
+        CarouselHeader(CAROUSEL_SKILLS);
+        CLAY(CLAY_ID("SkillCarousel"), {
+            .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = CELL_GAP },
+            .clip = { .horizontal = true, .childOffset = Clay_GetScrollOffset() },
+        }) {
+            for (uint32_t card = 0; card < SKILLS_COUNT * SKILL_COPIES; card++) {
+                uint32_t g = card % SKILLS_COUNT;
+                CLAY(CLAY_IDI("SkillCard", card), {
+                    .layout = { .sizing = { CLAY_SIZING_FIXED(SKILL_CARD_WIDTH), CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 10, .padding = { 16, 8, 14, 16 } },
+                    .border = { .width = { 1, 1, 1, 1 }, .color = T->rule },
+                }) {
+                    CLAY_TEXT(SKILLS[g].group, CLAY_TEXT_CONFIG({ .fontSize = FS_TITLE, .fontId = FONT_ID_SERIF_MEDIUM, .textColor = T->text }));
+                    for (uint32_t row = 0; row < SKILLS_PER_GROUP && SKILLS[g].skills[row].name.length > 0; row += SKILL_COLUMNS) {
+                        CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) } } }) {
+                            for (uint32_t n = row; n < row + SKILL_COLUMNS && n < SKILLS_PER_GROUP && SKILLS[g].skills[n].name.length > 0; n++) {
+                                CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_PERCENT(1.0f / SKILL_COLUMNS) }, .childGap = 8, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER } } }) {
+                                    CLAY(CLAY_IDI("SkillLogo", card * SKILLS_PER_GROUP + n), {
+                                        .layout = { .sizing = { CLAY_SIZING_FIXED(22) } },
+                                        .aspectRatio = { 1 },
+                                        .image = { .imageData = (void *)&SKILLS[g].skills[n].logo },
+                                    }) {}
+                                    CLAY_TEXT(SKILLS[g].skills[n].name, CLAY_TEXT_CONFIG({ .fontSize = FS_META, .fontId = FONT_ID_SERIF, .textColor = T->text }));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+void HomePage(bool mobileScreen) {
+    CLAY(CLAY_ID("Intro"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 8 } }) {
+        PageTitle(CLAY_STRING("Calvin Yeung"));
+        CLAY_TEXT(CLAY_STRING("Came to computing from political science. Now at UBC, drawn to the layers underneath \xe2\x80\x94 networks, operating systems, databases, types, and language runtimes."), CLAY_TEXT_CONFIG({
+            .fontSize = FS_TITLE, .fontId = FONT_ID_SERIF, .lineHeight = 28, .textColor = T->text }));
+        CLAY(CLAY_ID("IntroLinks"), { .layout = { .childGap = 16, .padding = { 0, 0, 4, 0 } } }) {
+            IconLink(CLAY_IDI("IconLink", 1), CLAY_STRING("GitHub"), ICON_GITHUB, CLAY_STRING("https://github.com/calvinKLyeung"));
+            IconLink(CLAY_IDI("IconLink", 2), CLAY_STRING("LinkedIn"), ICON_LINKEDIN, CLAY_STRING("https://www.linkedin.com/in/calvin-kin-lok-yeung"));
+        }
+    }
+    CLAY(CLAY_ID("HomeProjects"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 10 } }) {
+        ProjectCarousel();
+    }
+    CLAY(CLAY_ID("HomeExperience"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 10 } }) {
+        HomeHeading(SECTION_EXPERIENCE);
+        for (uint32_t i = 0; i < EXPERIENCE_COUNT; i++) {
+            HomeEntry(SECTION_EXPERIENCE, i, &EXPERIENCE[i], mobileScreen);
+        }
+    }
+    CLAY(CLAY_ID("HomeEducation"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 10 } }) {
+        HomeHeading(SECTION_EDUCATION);
+        for (uint32_t i = 0; i < EDUCATION_COUNT; i++) {
+            HomeEntry(SECTION_EDUCATION, i, &EDUCATION[i], mobileScreen);
+        }
+    }
+    HomeSkills();
+    CLAY(CLAY_ID("HomeInterests"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 12 } }) {
+        HomeHeading(SECTION_INTERESTS);
+        for (uint32_t i = 0; i < INTERESTS_COUNT; i++) {
+            InterestRow(i, false, mobileScreen);
+        }
+    }
+}
+
+void ProjectsPage(bool mobileScreen) {
+    CLAY(CLAY_ID("Projects"), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM } }) {
+        PageTitle(SECTION_LABELS[SECTION_PROJECTS]);
+        CLAY(CLAY_ID("FilterRow"), { .layout = { .childGap = 4, .padding = { 0, 0, 12, 0 } } }) {
             for (uint32_t lang = LANG_ALL; lang < FILTERS_SHOWN; lang++) {
                 FilterButton(lang);
             }
@@ -559,73 +1041,90 @@ void ProjectsSection(bool mobileScreen, float gap) {
             // Leave .url off a project (closed source, NDA, coursework) and
             // the repo link is omitted rather than rendered as a dead button.
             Clay_String repoLabel = p->url.length > 0 ? CLAY_STRING("repo") : (Clay_String) {};
-            EntryRow(CLAY_IDI("Project", i), mobileScreen, p->year, p->title, p->desc, p->stack, repoLabel, T->iconGithub, p->url, (Clay_String) {}, p->thumbAspect, p->thumb, (int)i);
+            EntryRow(CLAY_IDI("Project", i), mobileScreen, p->year, p->title, (Clay_String) {}, (Clay_String) {}, p->desc, p->stack, repoLabel, ICON_GITHUB, p->url, (Clay_String) {}, p->thumbAspect, p->thumb, (int)i);
         }
         if (shown == 0) {
             CLAY(CLAY_ID("ProjectsEmpty"), { .layout = { .padding = { 0, 0, 32, 32 } } }) {
                 CLAY_TEXT(CLAY_STRING("Nothing in that language yet."), CLAY_TEXT_CONFIG({
-                    .fontSize = FS_META, .fontId = FONT_ID_SANS, .textColor = T->textSubtle }));
+                    .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = T->textMuted }));
             }
         }
     }
 }
 
-void ExperienceSection(bool mobileScreen, float gap) {
-    CLAY(CLAY_ID("Experience"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .padding = { 0, 0, 0, (uint16_t)gap } },
-    }) {
-        CLAY(CLAY_ID("ExperienceTopSpacer"), { .layout = { .sizing = { .height = CLAY_SIZING_FIXED(20) } } }) {}
-        for (uint32_t i = 0; i < EXPERIENCE_COUNT; i++) {
-            const Experience *e = &EXPERIENCE[i];
-            Clay_String logo = THEME_INDEX == 0 ? e->logoDusk : e->logoPaper;
+// Experience and Education. Ids are offset by section so they never collide
+// with each other or with the project rows.
+void EntriesPage(uint32_t section, const Experience *entries, uint32_t count, bool mobileScreen) {
+    CLAY(CLAY_IDI("Entries", section), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM } }) {
+        PageTitle(SECTION_LABELS[section]);
+        for (uint32_t i = 0; i < count; i++) {
+            const Experience *e = &entries[i];
+            uint32_t index = section * 100 + i;
             Clay_String paperLabel = e->url.length > 0 ? CLAY_STRING("paper") : (Clay_String) {};
-            EntryRow(CLAY_IDI("Experience", i), mobileScreen, e->period, e->role, e->desc, e->org, paperLabel, (Clay_String) {}, e->url, logo, e->logoAspect, (Clay_String) {}, (int)(100 + i));
-        }
-    }
-}
-
-void InterestsSection(float gap) {
-    CLAY(CLAY_ID("Interests"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .padding = { 0, 0, 0, (uint16_t)gap } },
-    }) {
-        CLAY(CLAY_ID("InterestsBody"), {
-            .layout = { .sizing = { CLAY_SIZING_GROW(.max = 460) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 14, .padding = { 0, 0, 26, 0 } },
-        }) {
-            for (uint32_t i = 0; i < INTERESTS_COUNT; i++) {
-                // Icon in a fixed gutter, text in its own column, so a wrapped
-                // second line lines up with the first rather than the icon.
-                CLAY(CLAY_IDI("Interest", i), { .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childGap = 12 } }) {
-                    CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_FIXED(22) } } }) {
-                        CLAY_TEXT(INTERESTS[i].icon, CLAY_TEXT_CONFIG({
-                            .fontSize = FS_BODY, .fontId = FONT_ID_SANS, .lineHeight = 24, .textColor = T->textMuted }));
-                    }
-                    CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) } } }) {
-                        CLAY_TEXT(INTERESTS[i].text, CLAY_TEXT_CONFIG({
-                            .fontSize = FS_BODY, .fontId = FONT_ID_SANS, .lineHeight = 24, .textColor = T->textMuted }));
-                    }
-                }
-            }
+            EntryRow(CLAY_IDI("Entry", index), mobileScreen, e->period, e->role, e->org, e->note, e->desc, (Clay_String) {}, paperLabel, ICON_PAPER, e->url, e->logo, e->logoAspect, (Clay_String) {}, (int)index);
         }
     }
 }
 
 void FooterBar() {
+    // Only worth offering on a page that is taller than the window.
+    Clay_ScrollContainerData scroll = Clay_GetScrollContainerData(Clay_GetElementId(CLAY_STRING("OuterScrollContainer")));
+    bool scrolls = scroll.found && scroll.contentDimensions.height > scroll.scrollContainerDimensions.height + 1;
     CLAY(CLAY_ID("Footer"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER }, .padding = { 0, 0, 20, 48 } },
-        .border = { .width = { .top = 1 }, .color = T->rule },
+        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 8, .childAlignment = { .x = CLAY_ALIGN_X_CENTER }, .padding = { 20, 20, 14, 14 } },
+        .border = { .width = { .top = 1 }, .color = T->line },
     }) {
-        CLAY_TEXT(CLAY_STRING("Vancouver, BC"), CLAY_TEXT_CONFIG({ .fontSize = FS_SMALL, .fontId = FONT_ID_MONO, .textColor = T->textSubtle }));
-        CLAY(CLAY_ID("FooterSpacer"), { .layout = { .sizing = { .width = CLAY_SIZING_GROW(0) } } }) {}
-        CLAY(CLAY_ID("FooterSource"), {
-            .layout = { .padding = { 0, 0, 2, 2 } },
-            .backgroundColor = T->bg,
-            .border = { .width = { .bottom = 1 }, .color = Clay_Hovered() ? T->text : T->rule },
-            .userData = FrameAllocateCustomData((CustomHTMLData) { .link = CLAY_STRING("https://github.com/calvinKLyeung/calvinKLyeung.github.io"), .cursorPointer = true }),
+        if (scrolls) {
+            CLAY(CLAY_ID("BackToTop"), {
+                .layout = { .childGap = 6, .childAlignment = { .y = CLAY_ALIGN_Y_CENTER }, .padding = { 0, 0, 0, 1 } },
+                .backgroundColor = T->bg,
+                .border = { .width = { .bottom = 1 }, .color = Clay_Hovered() ? T->accent : T->bg },
+                .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
+            }) {
+                bool hovered = Clay_Hovered();
+                Clay_OnHover(HandleBackToTop, 0);
+                CLAY_TEXT(CLAY_STRING("\xe2\x96\xb2"), CLAY_TEXT_CONFIG({ // a triangle pointing up
+                    .fontSize = 14, .fontId = FONT_ID_SERIF, .textColor = hovered ? T->accent : T->text, .userData = PASSTHROUGH }));
+                CLAY_TEXT(CLAY_STRING("Back to top"), CLAY_TEXT_CONFIG({
+                    .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = hovered ? T->accent : T->text, .userData = PASSTHROUGH }));
+            }
+        }
+        CLAY(CLAY_ID("FooterLine"), { .layout = { .childGap = 16 } }) {
+            CLAY_TEXT(CLAY_STRING("Calvin Yeung, Vancouver, BC"), CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = T->text }));
+            IconLink(CLAY_ID("FooterSource"), CLAY_STRING("Source"), ICON_GITHUB, CLAY_STRING("https://github.com/calvinKLyeung/calvinKLyeung.github.io"));
+        }
+    }
+}
+
+// One photo as large as the window allows, over a dark sheet. Pressing anywhere
+// closes it.
+void Lightbox(bool mobileScreen) {
+    uint32_t index = LIGHTBOX - 1;
+    float aspect = INTERESTS[index / INTEREST_EXTRAS].photos[index % INTEREST_EXTRAS].aspect;
+    float margin = mobileScreen ? 8 : 40;
+    float width = windowWidth - margin * 2;
+    if (width > (windowHeight - margin * 2) * aspect) { width = (windowHeight - margin * 2) * aspect; }
+    CLAY(CLAY_ID("Lightbox"), {
+        .layout = { .sizing = { CLAY_SIZING_FIXED(windowWidth), CLAY_SIZING_FIXED(windowHeight) }, .childAlignment = { CLAY_ALIGN_X_CENTER, CLAY_ALIGN_Y_CENTER } },
+        .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 10 },
+        .backgroundColor = { 34, 34, 34, 235 },
+        .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
+    }) {
+        Clay_OnHover(HandlePhoto, 0);
+        CLAY(CLAY_ID("LightboxPhoto"), {
+            .layout = { .sizing = { CLAY_SIZING_FIXED(width) } },
+            .aspectRatio = { aspect },
+            .image = { .imageData = FrameAllocateString(INTERESTS[index / INTEREST_EXTRAS].photos[index % INTEREST_EXTRAS].src) },
+        }) {}
+        CLAY(CLAY_ID("LightboxClose"), {
+            .floating = {
+                .attachTo = CLAY_ATTACH_TO_PARENT, .zIndex = 11, .offset = { -16, 8 },
+                .attachPoints = { .element = CLAY_ATTACH_POINT_RIGHT_TOP, .parent = CLAY_ATTACH_POINT_RIGHT_TOP },
+                .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
+            },
         }) {
-            CLAY_TEXT(CLAY_STRING("Source"), CLAY_TEXT_CONFIG({
-                .fontSize = FS_SMALL, .fontId = FONT_ID_MONO,
-                .textColor = Clay_Hovered() ? T->text : T->textSubtle,
-                .userData = PASSTHROUGH }));
+            CLAY_TEXT(CLAY_STRING("\xc3\x97"), CLAY_TEXT_CONFIG({ // a multiplication sign, as a cross
+                .fontSize = FS_H1, .fontId = FONT_ID_SERIF, .textColor = T->bg, .userData = PASSTHROUGH }));
         }
     }
 }
@@ -642,43 +1141,40 @@ typedef struct
 ScrollbarData scrollbarData = (ScrollbarData) {};
 
 Clay_RenderCommandArray CreateLayout(bool mobileScreen) {
-    desktopType = !mobileScreen;
-    // clamp(1.5rem, 6vw, 2.5rem) and clamp(3rem, 8vw, 4.5rem) from the design.
-    float edge = windowWidth * 0.06f;
-    if (edge < 24) { edge = 24; } else if (edge > 40) { edge = 40; }
-    float gap = windowWidth * 0.08f;
-    if (gap < 48) { gap = 48; } else if (gap > 72) { gap = 72; }
-
+    LOOP_TARGET = 0;
     Clay_BeginLayout();
     CLAY(CLAY_ID("OuterContainer"), { .layout = { .layoutDirection = CLAY_TOP_TO_BOTTOM, .sizing = { CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0) } }, .backgroundColor = T->bg }) {
         CLAY(CLAY_ID("OuterScrollContainer"), {
             .layout = { .sizing = { CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM },
             .clip = { .vertical = true, .childOffset = Clay_GetScrollOffset() },
         }) {
-            // Both grow to at least the viewport so FooterPush can hold the
-            // footer at the bottom on short tabs, while still expanding past
-            // it when a tab's content is taller.
+            NavBar(mobileScreen);
+            // Grows to fill the viewport so the footer sits at the bottom on
+            // short pages, while still expanding past it on taller ones.
             CLAY(CLAY_ID("Centerer"), { .layout = { .sizing = { CLAY_SIZING_GROW(0), CLAY_SIZING_GROW(0) }, .childAlignment = { .x = CLAY_ALIGN_X_CENTER } } }) {
                 CLAY(CLAY_ID("Shell"), {
                     .layout = {
-                        .sizing = { CLAY_SIZING_GROW(.max = 968), CLAY_SIZING_GROW(0) },
+                        .sizing = { CLAY_SIZING_GROW(.max = 800) },
                         .layoutDirection = CLAY_TOP_TO_BOTTOM,
-                        .padding = { (uint16_t)edge, (uint16_t)edge, 0, 0 },
+                        .childGap = ACTIVE_SECTION == SECTION_HOME ? 56 : 40, // breathing room between home sections
+                        .padding = { 20, 20, 20, 40 },
                     },
                 }) {
-                    HeaderBar();
-                    IntroSection(gap);
-                    TabRow();
                     switch (ACTIVE_SECTION) {
-                        case SECTION_EXPERIENCE: ExperienceSection(mobileScreen, gap); break;
-                        case SECTION_INTERESTS:  InterestsSection(gap); break;
-                        default:                 ProjectsSection(mobileScreen, gap); break;
+                        case SECTION_PROJECTS:   ProjectsPage(mobileScreen); break;
+                        case SECTION_EXPERIENCE: EntriesPage(SECTION_EXPERIENCE, EXPERIENCE, EXPERIENCE_COUNT, mobileScreen); break;
+                        case SECTION_EDUCATION:  EntriesPage(SECTION_EDUCATION, EDUCATION, EDUCATION_COUNT, mobileScreen); break;
+                        case SECTION_INTERESTS:  InterestsPage(mobileScreen); break;
+                        default:                 HomePage(mobileScreen); break;
                     }
-                    CLAY(CLAY_ID("FooterPush"), { .layout = { .sizing = { .height = CLAY_SIZING_GROW(0) } } }) {}
-                    FooterBar();
                 }
             }
+            FooterBar();
         }
+    }
+
+    if (LIGHTBOX > 0) {
+        Lightbox(mobileScreen);
     }
 
     if (!mobileScreen && ACTIVE_RENDERER_INDEX == 1) {
@@ -766,11 +1262,18 @@ CLAY_WASM_EXPORT("UpdateDrawFrame") Clay_RenderCommandArray UpdateDrawFrame(floa
     }
 
     Clay_UpdateScrollContainers(isTouchDown, (Clay_Vector2) {mouseWheelX, mouseWheelY}, deltaTime);
+    // Not a number on the very first frame, and long after the tab was hidden.
+    frameSeconds = deltaTime > 0 ? (deltaTime < 0.05f ? deltaTime : 0.05f) : 0;
     bool isMobileScreen = windowWidth < 608;
     if (debugModeEnabled) {
         isMobileScreen = windowWidth < 950;
     }
-    return CreateLayout(isMobileScreen);
+    Clay_RenderCommandArray commands = CreateLayout(isMobileScreen);
+    if (targetProject >= 0) {
+        SCROLL_TO = (int32_t)Clay_GetElementData(CLAY_IDI("Project", targetProject)).boundingBox.y;
+        targetProject = -1;
+    }
+    return commands;
     //----------------------------------------------------------------------------------
 }
 

@@ -11,7 +11,15 @@ mkdir -p build/clay                                                       \
 -Wl,--no-entry                                                            \
 -Wl,--export=__heap_base                                                  \
 -Wl,--export=ACTIVE_RENDERER_INDEX                                        \
--Wl,--export=THEME_INDEX                                                  \
+-Wl,--export=CAROUSEL_TO                                                  \
+-Wl,--export=CAROUSEL_TARGET                                              \
+-Wl,--export=LOOP_TARGET                                                  \
+-Wl,--export=LOOP_PERIOD                                                  \
+-Wl,--export=ACTIVE_SECTION                                               \
+-Wl,--export=SCROLL_TO                                                    \
+-Wl,--export=BACK_TO_TOP                                                  \
+-Wl,--export=LIGHTBOX                                                     \
+-Wl,--export=TOUCH_SCREEN                                                 \
 -Wl,--initial-memory=6553600                                              \
 -o build/clay/index.wasm                                                  \
 main.c                                                                    \

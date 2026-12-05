@@ -4,3 +4,7 @@
 
 # macOS
 .DS_Store
+
+# Uncropped game screenshot: shows a player name and trainer ID. The cropped
+# copy the site serves is images/game_pokemon.jpg.
+/assets-src/E7768092-00E1-4947-A903-1D914EE3E819_1_101_o.jpeg
