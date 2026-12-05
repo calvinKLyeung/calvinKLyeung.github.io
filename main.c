@@ -109,6 +109,8 @@ static const Clay_String FILTER_LABELS[LANG_COUNT] = {
 uint32_t TOUCH_SCREEN = 0;
 #define PLAYER_HEIGHT (mobileScreen || TOUCH_SCREEN ? 80 : 152)
 #define BODY_LINE    25
+#define BULLET_SIZE  6  // the dot in a bulleted description
+#define BULLET_GUTTER 16 // the column the dot sits in, before the text
 
 typedef struct {
     Clay_String year;
@@ -126,7 +128,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2026"),
         .title = CLAY_STRING_CONST("Paint & Guess Together"),
-        .desc = CLAY_STRING_CONST("A real-time shared pixel canvas with a team drawing game on top, where Claude prepares a word for each round to draw and guess. Every pixel travels over a hand-rolled binary WebSocket protocol, batched into 20 Hz ticks, with server processes synced over Redis pub/sub and every board rebuildable from an append-only event log."),
+        .desc = CLAY_STRING_CONST("A real-time shared pixel canvas with a team drawing game on top, where Claude prepares a word for each round to draw and guess.\nEvery pixel travels over a hand-rolled binary WebSocket protocol, batched into 20 Hz ticks.\nServer processes stay in sync over Redis pub/sub, and every board can be rebuilt from an append-only event log."),
         .stack = CLAY_STRING_CONST("TypeScript \xc2\xb7 Node.js \xc2\xb7 WebSocket \xc2\xb7 Redis \xc2\xb7 SQLite \xc2\xb7 Claude API \xc2\xb7 Docker"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/pixel-canvas"),
         .thumb = CLAY_STRING_CONST("/clay/images/pixel_canvas.png"),
@@ -137,7 +139,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2026"),
         .title = CLAY_STRING_CONST("Personal Webpage in C"),
-        .desc = CLAY_STRING_CONST("This page. All content and layout are written in C with Clay, compiled by Clang straight to WebAssembly. Every frame, a JavaScript renderer adapted from Clay's example passes in the window size and pointer input, and Clay returns a fresh list of rectangles, text and images to draw."),
+        .desc = CLAY_STRING_CONST("This page: all content and layout written in C with Clay, compiled by Clang straight to WebAssembly.\nEvery frame, a JavaScript renderer adapted from Clay's example passes in the window size and pointer input, and Clay returns a fresh list of rectangles, text and images to draw."),
         .stack = CLAY_STRING_CONST("c \xc2\xb7 clay \xc2\xb7 wasm"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/calvinKLyeung.github.io"),
         .thumb = CLAY_STRING_CONST("/clay/images/self_in_c.png"),
@@ -146,7 +148,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2026"),
         .title = CLAY_STRING_CONST("Christmas Tree Studio"),
-        .desc = CLAY_STRING_CONST("A programmable 3D Christmas tree whose lights you drive by writing Python in the browser \xe2\x80\x94 Three.js renders the scene, Pyodide runs the interpreter client-side. Ships with 300 programmable lights, preset animations and demo scripts to start from."),
+        .desc = CLAY_STRING_CONST("A programmable 3D Christmas tree whose lights you drive by writing Python in the browser.\nThree.js renders the scene; Pyodide runs the interpreter client-side.\nShips with 300 programmable lights, preset animations and demo scripts to start from."),
         .stack = CLAY_STRING_CONST("TypeScript \xc2\xb7 Three.js \xc2\xb7 Python \xc2\xb7 Pyodide"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/christmas-tree-studio"),
         .thumb = CLAY_STRING_CONST("/clay/images/Christmas_Tree_Studio.png"),
@@ -155,7 +157,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2025"),
         .title = CLAY_STRING_CONST("Racket-ish Compiler"),
-        .desc = CLAY_STRING_CONST("A nanopass compiler translating a subset of Racket to x86-64, with higher-order functions, lexical scoping, macros and dynamic type checking. Graph-coloring register allocation and redundancy elimination cut generated code 83%, from 120K to 20K lines, and ran 10x faster."),
+        .desc = CLAY_STRING_CONST("A nanopass compiler translating a subset of Racket to x86-64, with higher-order functions, lexical scoping, macros and dynamic type checking.\nGraph-coloring register allocation and redundancy elimination cut generated code 83%, from 120K to 20K lines, and ran 10x faster."),
         .stack = CLAY_STRING_CONST("Racket \xc2\xb7 x86-64 \xc2\xb7 RackUnit"),
         .thumb = CLAY_STRING_CONST("/clay/images/racket_compiler.png"),
         // no .url — closed source, so no repo link
@@ -164,7 +166,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2024"),
         .title = CLAY_STRING_CONST("Course Planning Application"),
-        .desc = CLAY_STRING_CONST("A multi-semester planner for optimizing course schedules and tracking degree progress, with a Swing interface for interaction and JSON files for persistence. Courses are tracked by term with completion status and grades, and credit totals roll up across the plan."),
+        .desc = CLAY_STRING_CONST("A multi-semester planner for optimizing course schedules and tracking degree progress.\nSwing interface for interaction, JSON files for persistence.\nCourses are tracked by term with completion status and grades, and credit totals roll up across the plan."),
         .stack = CLAY_STRING_CONST("Java \xc2\xb7 Swing \xc2\xb7 JUnit"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/CoursePlanningApp"),
         .thumb = CLAY_STRING_CONST("/clay/images/Course_Plan_App.png"),
@@ -174,7 +176,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2024"),
         .title = CLAY_STRING_CONST("HackMatch (nwPlus HackCamp 2024)"),
-        .desc = CLAY_STRING_CONST("A hackathon front end pairing engineers with complementary collaborators, built as an interactive UI that filters and matches on technical expertise. Profiles surface each developer's recent GitHub activity through the GitHub API."),
+        .desc = CLAY_STRING_CONST("A hackathon front end pairing engineers with complementary collaborators.\nInteractive UI that filters and matches on technical expertise.\nProfiles surface each developer's recent GitHub activity through the GitHub API."),
         .stack = CLAY_STRING_CONST("JavaScript \xc2\xb7 HTML \xc2\xb7 CSS"),
         .url = CLAY_STRING_CONST("https://devpost.com/software/hackmatch-v3tlq8"),
         .thumb = CLAY_STRING_CONST("/clay/images/Hack_Match.png"),
@@ -184,7 +186,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2023"),
         .title = CLAY_STRING_CONST("Mini B+ Tree Database"),
-        .desc = CLAY_STRING_CONST("A small runtime database exposing CRUD over a hand-rolled B+ tree, holding O(log n) lookups and fast range scans under a tight memory budget. Nodes are managed with raw pointers rather than smart pointers, as deliberate practice in manual memory management."),
+        .desc = CLAY_STRING_CONST("A small runtime database exposing CRUD over a hand-rolled B+ tree.\nO(log n) lookups and fast range scans under a tight memory budget.\nNodes are managed with raw pointers rather than smart pointers, as deliberate practice in manual memory management."),
         .stack = CLAY_STRING_CONST("C++ \xc2\xb7 GoogleTest"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/BPlusTreeDBMS"),
         .thumb = CLAY_STRING_CONST("/clay/images/bplus_tree.png"),
@@ -193,7 +195,7 @@ static const Project PROJECTS[] = {
     {
         .year = CLAY_STRING_CONST("2023"),
         .title = CLAY_STRING_CONST("RSA Algorithm Exploration"),
-        .desc = CLAY_STRING_CONST("RSA implemented from scratch \xe2\x80\x94 prime generation, modular exponentiation and key management \xe2\x80\x94 then benchmarked for security and speed across key sizes. Small keys and per-character encryption leave it breakable, shown by factoring n with Pollard's rho and by a cipher-to-glyph lookup that never needs the private key."),
+        .desc = CLAY_STRING_CONST("RSA implemented from scratch \xe2\x80\x94 prime generation, modular exponentiation and key management.\nBenchmarked for security and speed across key sizes.\nSmall keys and per-character encryption leave it breakable, shown by factoring n with Pollard's rho and by a cipher-to-glyph lookup that never needs the private key."),
         .stack = CLAY_STRING_CONST("Python \xc2\xb7 Jupyter Notebook"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/RSA-Algo-Exploration"),
         .thumb = CLAY_STRING_CONST("/clay/images/rsa.png"),
@@ -220,7 +222,7 @@ static const Experience EXPERIENCE[] = {
     {
         .period = CLAY_STRING_CONST("May 2026 \xe2\x80\x93 Dec 2026"),
         .role = CLAY_STRING_CONST("Software Developer in Test, Co-op"),
-        .desc = CLAY_STRING_CONST("Maintained 2,220+ Java and Selenium regression tests and automated 100+ more integration and end-to-end tests across GraphQL queries, UI flows and AWS S3, OneDrive and Google Drive storage \xe2\x80\x94 saving 8 hours of manual testing per sprint. Stabilized flaky tests in GitLab CI to hold a 99.7% average pass rate and catch defects ahead of staging and production releases. Refactored the framework around the Page Object Model, and worked with developers to trace and document defects in Jira and Qase."),
+        .desc = CLAY_STRING_CONST("Maintained 2,220+ Java and Selenium regression tests.\nAutomated 100+ new integration and end-to-end tests across GraphQL queries, UI flows and AWS S3, OneDrive and Google Drive storage \xe2\x80\x94 saving 8 hours of manual testing per sprint.\nStabilized flaky tests in GitLab CI to hold a 99.7% average pass rate and catch defects ahead of staging and production releases.\nRefactored the framework around the Page Object Model.\nWorked with developers to trace and document defects in Jira and Qase."),
         .home = CLAY_STRING_CONST("Looked after 2,220+ automated tests and talked the flaky ones into behaving."),
         .org = CLAY_STRING_CONST("Jostle"),
         .note = CLAY_STRING_CONST("QA Automation"),
@@ -230,7 +232,7 @@ static const Experience EXPERIENCE[] = {
     {
         .period = CLAY_STRING_CONST("Dec 2019 \xe2\x80\x93 Jul 2023"),
         .role = CLAY_STRING_CONST("Research Assistant"),
-        .desc = CLAY_STRING_CONST("Built Python tooling that extracts text and images from historical newspapers using BERT and YOLO, and automated quality checks for fold marks, color accuracy and other scanning defects that improved digitization throughput 200%. Co-authored an IEEE PRAI 2023 paper on assembling photo albums from historical newspapers with computer vision."),
+        .desc = CLAY_STRING_CONST("Built Python tooling that extracts text and images from historical newspapers using BERT and YOLO.\nAutomated quality checks for fold marks, color accuracy and other scanning defects that improved digitization throughput 200%.\nCo-authored an IEEE PRAI 2023 paper on assembling photo albums from historical newspapers with computer vision."),
         .home = CLAY_STRING_CONST("Taught Python to read old newspapers, and to complain about the fold marks."),
         .org = CLAY_STRING_CONST("The Chinese University of Hong Kong Library"),
         .note = CLAY_STRING_CONST("Digital Initiatives"),
@@ -656,6 +658,46 @@ void OrgLine(bool mobileScreen, Clay_String org, Clay_String note) {
     }
 }
 
+// A description with no newline is one paragraph. One with newlines is a
+// bulleted list, a point per line, with the bullet in its own column so a
+// wrapped line lines up with the text above it.
+void DescText(Clay_String desc) {
+    Clay_TextElementConfig config = CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .lineHeight = BODY_LINE, .textColor = T->text });
+    bool bulleted = false;
+    for (int32_t c = 0; c < desc.length; c++) {
+        if (desc.chars[c] == '\n') { bulleted = true; break; }
+    }
+    if (!bulleted) {
+        CLAY_TEXT(desc, config);
+        return;
+    }
+    CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 6 } }) {
+        int32_t start = 0;
+        for (int32_t c = 0; c <= desc.length; c++) {
+            if (c < desc.length && desc.chars[c] != '\n') { continue; }
+            Clay_String point = { .isStaticallyAllocated = desc.isStaticallyAllocated, .length = c - start, .chars = desc.chars + start };
+            start = c + 1;
+            CLAY_AUTO_ID({ .layout = { .sizing = { CLAY_SIZING_GROW(0) } } }) {
+                // A drawn dot in a narrow column, centred on the first line.
+                // Not floating: the HTML renderer draws floating elements
+                // outside the scrolling page, so they would not scroll with it.
+                CLAY_AUTO_ID({ .layout = {
+                    .sizing = { CLAY_SIZING_FIXED(BULLET_GUTTER), CLAY_SIZING_FIXED(BODY_LINE) },
+                    .padding = { 2, 0, 1, 0 },
+                    .childAlignment = { .y = CLAY_ALIGN_Y_CENTER },
+                } }) {
+                    CLAY_AUTO_ID({
+                        .layout = { .sizing = { CLAY_SIZING_FIXED(BULLET_SIZE), CLAY_SIZING_FIXED(BULLET_SIZE) } },
+                        .backgroundColor = T->textMuted,
+                        .cornerRadius = CLAY_CORNER_RADIUS(BULLET_SIZE / 2),
+                    }) {}
+                }
+                CLAY_TEXT(point, config);
+            }
+        }
+    }
+}
+
 // The shared row behind both the project and experience lists: text on the
 // left, artwork on the right. A row carries either a logo (experience) or a
 // thumbnail (projects), never both, so one aspect parameter serves whichever
@@ -677,7 +719,7 @@ void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String date, Clay_Strin
             if (org.length > 0 || note.length > 0) {
                 OrgLine(mobileScreen, org, note);
             }
-            CLAY_TEXT(desc, CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .lineHeight = BODY_LINE, .textColor = T->text }));
+            DescText(desc);
             if (stack.length > 0) {
                 CLAY_TEXT(stack, CLAY_TEXT_CONFIG({ .fontSize = FS_MONO, .fontId = FONT_ID_MONO, .textColor = T->textMuted }));
             }
