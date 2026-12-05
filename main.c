@@ -1089,9 +1089,16 @@ void FooterBar() {
                     .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = hovered ? T->accent : T->text, .userData = PASSTHROUGH }));
             }
         }
-        CLAY(CLAY_ID("FooterLine"), { .layout = { .childGap = 16 } }) {
+        // One line on wider screens; on phones the links drop below the name.
+        bool narrow = windowWidth < 608;
+        CLAY(CLAY_ID("FooterLine"), { .layout = { .layoutDirection = narrow ? CLAY_TOP_TO_BOTTOM : CLAY_LEFT_TO_RIGHT, .childGap = narrow ? 6 : 16, .childAlignment = { .x = CLAY_ALIGN_X_CENTER } } }) {
             CLAY_TEXT(CLAY_STRING("Calvin Yeung, Vancouver, BC"), CLAY_TEXT_CONFIG({ .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = T->text }));
-            IconLink(CLAY_ID("FooterSource"), CLAY_STRING("Source"), ICON_GITHUB, CLAY_STRING("https://github.com/calvinKLyeung/calvinKLyeung.github.io"));
+            CLAY(CLAY_ID("FooterLinks"), { .layout = { .childGap = 16 } }) {
+                IconLink(CLAY_ID("FooterSource"), CLAY_STRING("Source"), ICON_GITHUB, CLAY_STRING("https://github.com/calvinKLyeung/calvinKLyeung.github.io"));
+                // The official video only plays on YouTube itself, so this opens
+                // it there, at the chorus.
+                IconLink(CLAY_ID("FooterDoNotClick"), CLAY_STRING("Do not click"), (Icon) {}, CLAY_STRING("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=43s"));
+            }
         }
     }
 }
@@ -1101,6 +1108,7 @@ void FooterBar() {
 void Lightbox(bool mobileScreen) {
     uint32_t index = LIGHTBOX - 1;
     float aspect = INTERESTS[index / INTEREST_EXTRAS].photos[index % INTEREST_EXTRAS].aspect;
+    Clay_String src = INTERESTS[index / INTEREST_EXTRAS].photos[index % INTEREST_EXTRAS].src;
     float margin = mobileScreen ? 8 : 40;
     float width = windowWidth - margin * 2;
     if (width > (windowHeight - margin * 2) * aspect) { width = (windowHeight - margin * 2) * aspect; }
@@ -1114,7 +1122,7 @@ void Lightbox(bool mobileScreen) {
         CLAY(CLAY_ID("LightboxPhoto"), {
             .layout = { .sizing = { CLAY_SIZING_FIXED(width) } },
             .aspectRatio = { aspect },
-            .image = { .imageData = FrameAllocateString(INTERESTS[index / INTEREST_EXTRAS].photos[index % INTEREST_EXTRAS].src) },
+            .image = { .imageData = FrameAllocateString(src) },
         }) {}
         CLAY(CLAY_ID("LightboxClose"), {
             .floating = {
