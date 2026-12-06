@@ -486,6 +486,73 @@
         }
     }
 
+    // A player is a whole web page, and the Interests tab has eight, rebuilt on
+    // every visit. Each starts as its cover, taken from Spotify or YouTube, and
+    // loads only when clicked. Spotify's cover address has to be looked up;
+    // the lookup is kept so a second visit does not repeat it.
+    const spotifyCovers = {};
+    function MakeClickToPlay(element, urlAddress) {
+        let source = readStructAtAddress(urlAddress, stringDefinition);
+        let url = textDecoder.decode(new Uint8Array(memoryDataView.buffer.slice(source.chars.value, source.chars.value + source.length.value)));
+        let spotify = url.includes('spotify.com');
+        let id = url.split('/').pop();
+        element.setAttribute('role', 'button');
+        element.tabIndex = 0;
+        element.setAttribute('aria-label', spotify ? 'Load Spotify player' : 'Play video');
+        element.style.pointerEvents = 'all';
+        element.style.cursor = 'pointer';
+        element.style.overflow = 'hidden';
+        let cover = document.createElement('img');
+        cover.alt = '';
+        let play = document.createElement('div');
+        play.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M8 5v14l11-7z"/></svg>';
+        play.style.cssText = 'width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;';
+        if (spotify) {
+            // Cover, album name, play button in a row, in the page's own colours.
+            element.style.cssText += 'display:flex;align-items:center;border:1px solid #DDDDDD;border-radius:12px;background:#FFFFFF';
+            let name = document.createElement('div');
+            name.style.cssText = 'position:static;flex:1;min-width:0;padding:0 16px;font:16px/1.4 ' + fontsById[1]
+                + ';color:#222222;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden';
+            cover.style.cssText = 'position:static;flex:none;height:100%;aspect-ratio:1';
+            play.style.cssText += 'position:static;flex:none;margin-right:20px;background:#2F7679';
+            spotifyCovers[url] ??= fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url.replace('/embed/', '/'))}`)
+                .then(response => response.json());
+            // A long subtitle after " - " would not fit beside the cover; hovering shows it.
+            spotifyCovers[url].then(data => { cover.src = data.thumbnail_url; name.textContent = data.title.split(' - ')[0]; element.title = data.title; }, () => {});
+            element.append(cover, name, play);
+        } else {
+            element.style.backgroundColor = '#000';
+            cover.style.cssText = 'top:0;left:0;width:100%;height:100%';
+            play.style.cssText += 'top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.6)';
+            // Not every video has the large thumbnail; every one has the smaller.
+            cover.onerror = () => { cover.onerror = null; cover.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; };
+            cover.src = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+            element.append(cover, play);
+        }
+        let load = () => {
+            if (element.querySelector('iframe')) { return; }
+            let player = document.createElement('iframe');
+            player.title = 'Embedded player';
+            player.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+            // Kept see-through until it has drawn itself, so the cover shows meanwhile.
+            player.style.cssText = 'top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity 0.4s ease';
+            // Once it has faded in, the cover underneath is no longer needed.
+            player.addEventListener('load', () => {
+                player.style.opacity = '1';
+                setTimeout(() => { for (const child of [...element.children]) { if (child !== player) { child.remove(); } } }, 400);
+            });
+            player.src = spotify ? url : url + '?autoplay=1';
+            element.append(player);
+            // Spotify's player is drawn for its exact height; the border would take 2px of it.
+            element.style.border = 'none';
+            element.style.cursor = '';
+            element.removeAttribute('role');
+            element.removeAttribute('tabindex');
+        };
+        element.addEventListener('click', load);
+        element.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); load(); } });
+    }
+
     function renderLoopHTML() {
         let capacity = memoryDataView.getInt32(scratchSpaceAddress, true);
         let length = memoryDataView.getInt32(scratchSpaceAddress + 4, true);
@@ -514,22 +581,14 @@
                         // An /embed/ address is a player, not a picture.
                         let source = readStructAtAddress(renderCommand.renderData.image.imageData.value, stringDefinition);
                         let url = textDecoder.decode(new Uint8Array(memoryDataView.buffer.slice(source.chars.value, source.chars.value + source.length.value)));
-                        elementType = url.includes('/embed/') ? 'iframe' : 'img'; break;
+                        elementType = url.includes('/embed/') ? 'embed' : 'img'; break;
                     }
                     default: break;
                 }
-                element = document.createElement(elementType);
+                element = document.createElement(elementType === 'embed' ? 'div' : elementType);
                 element.id = renderCommand.id.value;
-                if (elementType === 'iframe') {
-                    element.title = 'Embedded player';
-                    element.loading = 'lazy';
-                    // Hidden until the player has drawn itself, then faded in, so it
-                    // does not flash in pieces every time the page opens.
-                    element.style.opacity = '0';
-                    element.style.transition = 'opacity 0.4s ease';
-                    // An iframe first "loads" the empty page it starts with, before its address is set.
-                    element.addEventListener('load', () => { if (element.getAttribute('src')) { element.style.opacity = '1'; } });
-                    element.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+                if (elementType === 'embed') {
+                    MakeClickToPlay(element, renderCommand.renderData.image.imageData.value);
                 }
                 if (renderCommand.commandType.value === CLAY_RENDER_COMMAND_TYPE_SCISSOR_START) {
                     element.style.overflow = 'hidden';
