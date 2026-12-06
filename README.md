@@ -68,8 +68,8 @@ at `All`; every project still carries a `.lang`, so raising it to `LANG_COUNT`
 brings the chips back.
 
 Thumbnails take their height from each image's own aspect ratio, so nothing is
-cropped or letterboxed. Diagrams in `images/` are generated from the SVGs in
-`assets-src/` via `rsvg-convert`.
+cropped or letterboxed. Diagrams in `images/` are copies of the SVGs in
+`assets-src/`, served as SVG so they stay sharp at any pixel density.
 
 ## Notes
 
