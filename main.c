@@ -347,14 +347,14 @@ static const Interest INTERESTS[] = {
           { CLAY_STRING_CONST("/clay/images/photo_torii.jpg"), 975.0f / 1300.0f },
       } },
     { .icon = CLAY_STRING_CONST("\xf0\x9f\x8e\xb5"),
-      .text = CLAY_STRING_CONST("Music with no discernible pattern: Cantopop, J-pop, classical, jazz, musicals, film scores."),
+      .text = CLAY_STRING_CONST("Music with no discernible pattern: Cantopop, J-pop, English pop, classical, jazz, musicals, film scores."),
       .spotify = {
           CLAY_STRING_CONST("https://open.spotify.com/embed/album/4gsij82NzREEwKhC0dTvHE"), // strobo, Vaundy
-          CLAY_STRING_CONST("https://open.spotify.com/embed/album/0eYZtVRBgZDpEibSKVri8P"), // Ninin-sho, Yorushika
+          CLAY_STRING_CONST("https://open.spotify.com/embed/playlist/37i9dQZF1DZ06evO1Dy2vS"), // This Is Eason Chan, Spotify
           CLAY_STRING_CONST("https://open.spotify.com/embed/album/2G4AUqfwxcV1UdQjm2ouYr"), // Ghost Stories, Coldplay
           CLAY_STRING_CONST("https://open.spotify.com/embed/album/561qUZZO6f2sILHUMlXmlM"), // A Symphonic Celebration, Joe Hisaishi
           CLAY_STRING_CONST("https://open.spotify.com/embed/album/1LvZUmULkYj2c3oxIZhbkX"), // Island Songs, Olafur Arnalds
-          CLAY_STRING_CONST("https://open.spotify.com/embed/album/1jZT0aCKPT81niGnQnCE3W"), // Cantonese collection, Eason Chan
+          CLAY_STRING_CONST("https://open.spotify.com/embed/album/1XoE7ZirQ3gjxq8HIzTJU9"), // Cowboy Bebop (Original Motion Picture Soundtrack), Seatbelts
       } },
     { .icon = CLAY_STRING_CONST("\xf0\x9f\x8e\xac"),
       .text = CLAY_STRING_CONST("Anime and film \xe2\x80\x94 lately Frieren, Perfect Days, Chungking Express."),

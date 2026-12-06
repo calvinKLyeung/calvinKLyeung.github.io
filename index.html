@@ -517,8 +517,8 @@
             play.style.cssText += 'position:static;flex:none;margin-right:20px;background:#2F7679';
             spotifyCovers[url] ??= fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url.replace('/embed/', '/'))}`)
                 .then(response => response.json());
-            // A long subtitle after " - " would not fit beside the cover; hovering shows it.
-            spotifyCovers[url].then(data => { cover.src = data.thumbnail_url; name.textContent = data.title.split(' - ')[0]; element.title = data.title; }, () => {});
+            // A subtitle after " - " or in brackets would not fit beside the cover; hovering shows it.
+            spotifyCovers[url].then(data => { cover.src = data.thumbnail_url; name.textContent = data.title.split(/ - | \(/)[0]; element.title = data.title; }, () => {});
             element.append(cover, name, play);
         } else {
             element.style.backgroundColor = '#000';
