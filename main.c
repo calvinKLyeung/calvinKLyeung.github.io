@@ -945,7 +945,7 @@ void InterestPhotos(uint32_t i) {
 }
 
 // Spotify players, two across, one on phones. An odd one out takes the whole row. index.html turns an image whose
-// address contains /embed/ into an iframe.
+// address contains /embed/ into a cover that loads the player when clicked.
 void InterestPlayers(uint32_t i, bool mobileScreen) {
     const Interest *interest = &INTERESTS[i];
     if (interest->spotify[0].length == 0) { return; }
