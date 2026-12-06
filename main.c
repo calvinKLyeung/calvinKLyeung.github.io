@@ -121,6 +121,7 @@ typedef struct {
     Clay_String thumb;      // omit and the row renders without one
     float thumbAspect;      // width / height; 0 means 16:10
     float homeAspect;       // crop for the home carousel; 0 means uncropped
+    bool thumbBorder;       // edge a white thumbnail on the Projects page
     uint32_t lang;
 } Project;
 
@@ -143,6 +144,7 @@ static const Project PROJECTS[] = {
         .stack = CLAY_STRING_CONST("c \xc2\xb7 clay \xc2\xb7 wasm"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/calvinKLyeung.github.io"),
         .thumb = CLAY_STRING_CONST("/clay/images/self_in_c.svg"),
+        .thumbBorder = true,
         .lang = LANG_C,
     },
     {
@@ -737,7 +739,7 @@ void DescText(Clay_String desc) {
 // left, artwork on the right. A row carries either a logo (experience) or a
 // thumbnail (projects), never both, so one aspect parameter serves whichever
 // is present. The link is optional too.
-void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String date, Clay_String title, Clay_String org, Clay_String note, Clay_String desc, Clay_String stack, Clay_String linkLabel, Icon linkIcon, Clay_String url, Clay_String logo, float imageAspect, Clay_String thumb, int index) {
+void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String date, Clay_String title, Clay_String org, Clay_String note, Clay_String desc, Clay_String stack, Clay_String linkLabel, Icon linkIcon, Clay_String url, Clay_String logo, float imageAspect, Clay_String thumb, bool thumbBorder, int index) {
     CLAY(id, {
         .layout = {
             .sizing = { CLAY_SIZING_GROW(0) },
@@ -769,6 +771,7 @@ void EntryRow(Clay_ElementId id, bool mobileScreen, Clay_String date, Clay_Strin
                 // cropped or letterboxed. 0 falls back to 16:10.
                 .aspectRatio = { imageAspect > 0 ? imageAspect : THUMB_ASPECT },
                 .image = { .imageData = FrameAllocateString(thumb) },
+                .border = { .width = { thumbBorder, thumbBorder, thumbBorder, thumbBorder }, .color = T->rule },
             }) {}
         }
         if (logo.length > 0) {
@@ -1124,7 +1127,7 @@ void ProjectsPage(bool mobileScreen) {
             // Leave .url off a project (closed source, NDA, coursework) and
             // the repo link is omitted rather than rendered as a dead button.
             Clay_String repoLabel = p->url.length > 0 ? CLAY_STRING("repo") : (Clay_String) {};
-            EntryRow(CLAY_IDI("Project", i), mobileScreen, p->year, p->title, (Clay_String) {}, (Clay_String) {}, p->desc, p->stack, repoLabel, ICON_GITHUB, p->url, (Clay_String) {}, p->thumbAspect, p->thumb, (int)i);
+            EntryRow(CLAY_IDI("Project", i), mobileScreen, p->year, p->title, (Clay_String) {}, (Clay_String) {}, p->desc, p->stack, repoLabel, ICON_GITHUB, p->url, (Clay_String) {}, p->thumbAspect, p->thumb, p->thumbBorder, (int)i);
         }
         if (shown == 0) {
             CLAY(CLAY_ID("ProjectsEmpty"), { .layout = { .padding = { 0, 0, 32, 32 } } }) {
@@ -1144,7 +1147,7 @@ void EntriesPage(uint32_t section, const Experience *entries, uint32_t count, bo
             const Experience *e = &entries[i];
             uint32_t index = section * 100 + i;
             Clay_String paperLabel = e->url.length > 0 ? CLAY_STRING("paper") : (Clay_String) {};
-            EntryRow(CLAY_IDI("Entry", index), mobileScreen, e->period, e->role, e->org, e->note, e->desc, (Clay_String) {}, paperLabel, ICON_PAPER, e->url, e->logo, e->logoAspect, (Clay_String) {}, (int)index);
+            EntryRow(CLAY_IDI("Entry", index), mobileScreen, e->period, e->role, e->org, e->note, e->desc, (Clay_String) {}, paperLabel, ICON_PAPER, e->url, e->logo, e->logoAspect, (Clay_String) {}, false, (int)index);
         }
     }
 }
