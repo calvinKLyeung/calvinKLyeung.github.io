@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
 <rect width="480" height="300" fill="#FFFFFF"/>
-<rect x="1" y="1" width="478" height="298" fill="none" stroke="#222222" stroke-opacity="0.14" stroke-width="2"/>
 <text x="28.0" y="36.0" xml:space="preserve" font-family="Courier,monospace" font-size="16" font-weight="bold" fill="#2F7679">typedef</text>
 <text x="95.2" y="36.0" xml:space="preserve" font-family="Courier,monospace" font-size="16" fill="#666666"> </text>
 <text x="104.8" y="36.0" xml:space="preserve" font-family="Courier,monospace" font-size="16" font-weight="bold" fill="#2F7679">struct</text>
