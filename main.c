@@ -142,7 +142,7 @@ static const Project PROJECTS[] = {
         .desc = CLAY_STRING_CONST("This page: all content and layout written in C with Clay, compiled by Clang straight to WebAssembly.\nEvery frame, a JavaScript renderer adapted from Clay's example passes in the window size and pointer input, and Clay returns a fresh list of rectangles, text and images to draw."),
         .stack = CLAY_STRING_CONST("c \xc2\xb7 clay \xc2\xb7 wasm"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/calvinKLyeung.github.io"),
-        .thumb = CLAY_STRING_CONST("/clay/images/self_in_c.png"),
+        .thumb = CLAY_STRING_CONST("/clay/images/self_in_c.svg"),
         .lang = LANG_C,
     },
     {
@@ -159,7 +159,7 @@ static const Project PROJECTS[] = {
         .title = CLAY_STRING_CONST("Racket-ish Compiler"),
         .desc = CLAY_STRING_CONST("A nanopass compiler translating a subset of Racket to x86-64, with higher-order functions, lexical scoping, macros and dynamic type checking.\nGraph-coloring register allocation and redundancy elimination cut generated code 83%, from 120K to 20K lines, and ran 10x faster."),
         .stack = CLAY_STRING_CONST("Racket \xc2\xb7 x86-64 \xc2\xb7 RackUnit"),
-        .thumb = CLAY_STRING_CONST("/clay/images/racket_compiler.png"),
+        .thumb = CLAY_STRING_CONST("/clay/images/racket_compiler.svg"),
         // no .url — closed source, so no repo link
         .lang = LANG_RACKET,
     },
@@ -189,7 +189,7 @@ static const Project PROJECTS[] = {
         .desc = CLAY_STRING_CONST("A small runtime database exposing CRUD over a hand-rolled B+ tree.\nO(log n) lookups and fast range scans under a tight memory budget.\nNodes are managed with raw pointers rather than smart pointers, as deliberate practice in manual memory management."),
         .stack = CLAY_STRING_CONST("C++ \xc2\xb7 GoogleTest"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/BPlusTreeDBMS"),
-        .thumb = CLAY_STRING_CONST("/clay/images/bplus_tree.png"),
+        .thumb = CLAY_STRING_CONST("/clay/images/bplus_tree.svg"),
         .lang = LANG_CPP,
     },
     {
@@ -198,7 +198,7 @@ static const Project PROJECTS[] = {
         .desc = CLAY_STRING_CONST("RSA implemented from scratch \xe2\x80\x94 prime generation, modular exponentiation and key management.\nBenchmarked for security and speed across key sizes.\nSmall keys and per-character encryption leave it breakable, shown by factoring n with Pollard's rho and by a cipher-to-glyph lookup that never needs the private key."),
         .stack = CLAY_STRING_CONST("Python \xc2\xb7 Jupyter Notebook"),
         .url = CLAY_STRING_CONST("https://github.com/calvinKLyeung/RSA-Algo-Exploration"),
-        .thumb = CLAY_STRING_CONST("/clay/images/rsa.png"),
+        .thumb = CLAY_STRING_CONST("/clay/images/rsa.svg"),
         .lang = LANG_PYTHON,
     },
 };
