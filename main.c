@@ -1191,8 +1191,11 @@ void FooterBar() {
     }
 }
 
-// A slash from corner to corner, laid over the effects button while it is off.
+// A slash from corner to corner, laid over the effects button while it is off:
+// solid while the button is hovered or pressed, otherwise as faint as the emoji
+// under it (110 / 255).
 #define SLASH_IMAGE CLAY_STRING("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><line x1='33' y1='11' x2='11' y2='33' stroke='%23222222' stroke-width='2' stroke-linecap='round'/></svg>")
+#define SLASH_IMAGE_FADED CLAY_STRING("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><line x1='33' y1='11' x2='11' y2='33' stroke='%23222222' stroke-opacity='0.43' stroke-width='2' stroke-linecap='round'/></svg>")
 
 // A round button in the bottom-right corner, always on screen, that turns the
 // seasonal effect on and off: the season's emoji, crossed out while it is off.
@@ -1209,6 +1212,7 @@ void EffectsButton() {
         .cornerRadius = CLAY_CORNER_RADIUS(EFFECTS_BUTTON_SIZE / 2),
         .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
     }) {
+        bool hovered = Clay_Hovered();
         Clay_OnHover(HandleEffectsToggle, 0);
         Clay_Color color = T->text;
         color.a = EFFECTS_ON ? 255 : 110;
@@ -1226,7 +1230,7 @@ void EffectsButton() {
                     .attachPoints = { .element = CLAY_ATTACH_POINT_CENTER_CENTER, .parent = CLAY_ATTACH_POINT_CENTER_CENTER },
                     .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
                 },
-                .image = { .imageData = FrameAllocateString(SLASH_IMAGE) },
+                .image = { .imageData = FrameAllocateString(hovered ? SLASH_IMAGE : SLASH_IMAGE_FADED) },
             }) {}
         }
     }
