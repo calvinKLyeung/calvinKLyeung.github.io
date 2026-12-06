@@ -20,6 +20,8 @@ mkdir -p build/clay                                                       \
 -Wl,--export=BACK_TO_TOP                                                  \
 -Wl,--export=LIGHTBOX                                                     \
 -Wl,--export=TOUCH_SCREEN                                                 \
+-Wl,--export=SEASON                                                       \
+-Wl,--export=EFFECTS_ON                                                   \
 -Wl,--initial-memory=6553600                                              \
 -o build/clay/index.wasm                                                  \
 main.c                                                                    \
