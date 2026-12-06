@@ -652,7 +652,7 @@
                         element.className = 'text';
                         let textColor = config.textColor;
                         let fontSize = Math.round(config.fontSize.value * GLOBAL_FONT_SCALING_FACTOR);
-                        element.style.color = `rgba(${textColor.r.value}, ${textColor.g.value}, ${textColor.b.value}, ${textColor.a.value})`;
+                        element.style.color = `rgba(${textColor.r.value}, ${textColor.g.value}, ${textColor.b.value}, ${textColor.a.value / 255})`;
                         element.style.fontFamily = fontsById[config.fontId.value];
                         element.style.fontSize = fontSize + 'px';
                         element.style.letterSpacing = config.letterSpacing.value + 'px';
@@ -1092,6 +1092,193 @@
         window.dKeyPressedThisFrame = false;
     }
     init();
+</script>
+<script type="module">
+    // Seasonal effect over the page, picked by month (northern hemisphere).
+    // Only the current season's library is loaded. Add ?season=spring (or
+    // summer, autumn, winter) to the address to preview another season.
+    // The on/off button is drawn by main.c; see SEASON and EFFECTS_ON there.
+    const SEASON_BY_MONTH = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer',
+                             'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+    const season = new URLSearchParams(location.search).get('season') ?? SEASON_BY_MONTH[new Date().getMonth()];
+
+    // Each library is fetched once, however often the effect is turned back on.
+    const loaded = new Map();
+    function once(key, load) {
+        if (!loaded.has(key)) {
+            loaded.set(key, load());
+        }
+        return loaded.get(key);
+    }
+
+    function loadScript(src) {
+        return once(src, () => new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        }));
+    }
+
+    function fixedLayer() {
+        // Fixed over the whole page; the page's own CSS makes every div
+        // ignore clicks, so the layer never gets in the way.
+        const layer = document.body.appendChild(document.createElement('div'));
+        layer.style.cssText = 'position: fixed; inset: 0; z-index: 1000;';
+        return layer;
+    }
+
+    // Each effect starts and returns a function that stops it.
+    const effects = {
+        async spring() {
+            await once('sakura.css', () => {
+                const css = document.head.appendChild(document.createElement('link'));
+                css.rel = 'stylesheet';
+                css.href = 'https://cdn.jsdelivr.net/gh/jhammann/sakura@1.2.0/dist/sakura.min.css';
+            });
+            await loadScript('https://cdn.jsdelivr.net/gh/jhammann/sakura@1.2.0/dist/sakura.min.js');
+            const sakura = new Sakura('body');
+            return () => {
+                sakura.stop();
+                document.querySelectorAll('.sakura').forEach(petal => petal.remove());
+            };
+        },
+        async summer() {
+            await loadScript('https://cdn.jsdelivr.net/npm/fireworks-js@2.10.8/dist/index.umd.js');
+            const layer = fixedLayer();
+            const fireworks = new Fireworks.Fireworks(layer);
+            fireworks.start();
+            return () => {
+                fireworks.stop(true);
+                layer.remove();
+            };
+        },
+        async autumn() {
+            const tsParticles = await once('tsParticles', loadTsParticles);
+            const layer = fixedLayer();
+            layer.id = 'autumn-leaves';
+            const container = await tsParticles.load({ id: layer.id, options: AUTUMN_LEAVES });
+            return () => {
+                container.destroy();
+                layer.remove();
+            };
+        },
+        async winter() {
+            await loadScript('https://cdn.jsdelivr.net/npm/magic-snowflakes@6/dist/snowflakes.min.js');
+            const snow = new Snowflakes();
+            return () => snow.destroy();
+        },
+    };
+
+    async function loadTsParticles() {
+        const v = '4.6.0';
+        const [{ tsParticles }, { loadBasic }, { loadWobbleUpdater }, { loadRotateUpdater },
+               { loadEmojiShape }, { loadEmittersPluginSimple }, { loadEmittersShapeSquare }] = await Promise.all([
+                import(`https://esm.sh/@tsparticles/engine@${v}`),
+                import(`https://esm.sh/@tsparticles/basic@${v}`),
+                import(`https://esm.sh/@tsparticles/updater-wobble@${v}`),
+                import(`https://esm.sh/@tsparticles/updater-rotate@${v}`),
+                import(`https://esm.sh/@tsparticles/shape-emoji@${v}`),
+                import(`https://esm.sh/@tsparticles/plugin-emitters@${v}/plugin`),
+                import(`https://esm.sh/@tsparticles/plugin-emitters-shape-square@${v}`),
+        ]);
+        await loadBasic(tsParticles);
+        await loadWobbleUpdater(tsParticles);
+        await loadRotateUpdater(tsParticles);
+        await loadEmojiShape(tsParticles);
+        await loadEmittersPluginSimple(tsParticles);
+        await loadEmittersShapeSquare(tsParticles);
+        return tsParticles;
+    }
+
+    const AUTUMN_LEAVES = {
+        fullScreen: { enable: false },
+        // Start empty and drop leaves in from a strip just above the top
+        // edge, so they fall in from the sky instead of appearing everywhere.
+        emitters: {
+            position: { x: 50, y: -5 },
+            size: { width: 100, height: 0 },
+            rate: { quantity: 1, delay: 0.3 },
+        },
+        particles: {
+            number: { value: 0 },
+            shape: { type: 'emoji', options: { emoji: { value: ['🍁', '🍂'] } } },
+            size: { value: { min: 10, max: 16 } },
+            // Fade from 0.9 to 0.35 on the way down, a little gentler than sakura.js.
+            opacity: {
+                value: { min: 0.35, max: 0.9 },
+                animation: { enable: true, speed: 0.35, startValue: 'max', count: 1, destroy: 'none', sync: false },
+            },
+            // Leaves lean the same way, as if in a light wind, but each at its
+            // own angle (0° to 25° off straight down), with a small, slow sway.
+            move: { enable: true, direction: 'bottom', speed: { min: 1, max: 2.5 }, angle: { value: 25, offset: -12.5 },
+                    // Leaves that land are removed; the emitter keeps sending new ones.
+                    outModes: { default: 'destroy', top: 'none' } },
+            wobble: { enable: true, distance: 10, speed: { min: -2, max: 2 } },
+            rotate: { value: { min: 0, max: 360 }, direction: 'random', animation: { enable: true, speed: 3 } },
+        },
+    };
+
+    // Keeps the effect running or stopped as asked, even when the button is
+    // pressed again while a library is still loading. An effect that fails
+    // to load just leaves the page without one.
+    let wanted = false, stop = null, busy = false;
+    async function setEffect(on) {
+        wanted = on;
+        if (busy) {
+            return;
+        }
+        busy = true;
+        try {
+            while ((stop !== null) !== wanted) {
+                if (wanted) {
+                    stop = await effects[season]();
+                } else {
+                    stop();
+                    stop = null;
+                }
+            }
+        } catch {
+        } finally {
+            busy = false;
+        }
+    }
+
+    // Matches main.c's Season enum.
+    const SEASON_NUMBERS = { spring: 1, summer: 2, autumn: 3, winter: 4 };
+    const OFF_KEY = 'seasonal-effect-off';
+
+    // Once main.c is running, tell it the season and the visitor's last choice,
+    // then follow its EFFECTS_ON, which the corner button flips, every frame.
+    // Nothing happens for visitors who turned on "reduce motion" in their
+    // system settings: SEASON stays at none, so main.c draws no button either.
+    let told = false;
+    function followButton() {
+        if (window.instance) {
+            const exports = window.instance.exports;
+            const memory = new DataView(exports.memory.buffer);
+            if (!told) {
+                memory.setUint32(exports.SEASON.value, SEASON_NUMBERS[season], true);
+                memory.setUint32(exports.EFFECTS_ON.value, localStorage.getItem(OFF_KEY) ? 0 : 1, true);
+                told = true;
+            }
+            const on = memory.getUint32(exports.EFFECTS_ON.value, true) === 1;
+            if (on !== wanted) {
+                setEffect(on);
+                if (on) {
+                    localStorage.removeItem(OFF_KEY);
+                } else {
+                    localStorage.setItem(OFF_KEY, '1');
+                }
+            }
+        }
+        requestAnimationFrame(followButton);
+    }
+
+    if (SEASON_NUMBERS[season] && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        followButton();
+    }
 </script>
 <body>
 </body>

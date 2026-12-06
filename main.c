@@ -488,6 +488,41 @@ void HandleBackToTop(Clay_ElementId elementId, Clay_PointerData pointerInfo, voi
     }
 }
 
+// The seasonal effect over the page (snow and so on), which index.html draws.
+// index.html sets SEASON once it has picked one, leaving it SEASON_NONE when
+// there is none (the visitor asked their system to reduce motion), and sets
+// EFFECTS_ON from the visitor's last choice. EffectsButton flips EFFECTS_ON
+// and index.html starts or stops the effect to match.
+typedef enum {
+    SEASON_NONE = 0,
+    SEASON_SPRING,
+    SEASON_SUMMER,
+    SEASON_AUTUMN,
+    SEASON_WINTER,
+    SEASON_COUNT
+} Season;
+
+static const Clay_String SEASON_ICONS[SEASON_COUNT] = {
+    CLAY_STRING_CONST(""),
+    CLAY_STRING_CONST("🌸"),
+    CLAY_STRING_CONST("🎆"),
+    CLAY_STRING_CONST("🍁"),
+    CLAY_STRING_CONST("❄️"),
+};
+
+uint32_t SEASON = SEASON_NONE;
+uint32_t EFFECTS_ON = 1;
+#define EFFECTS_BUTTON_SIZE   40 // a comfortable size to tap
+#define EFFECTS_BUTTON_MARGIN 20 // from the window's bottom-right corner
+#define EFFECTS_ICON_SIZE     28 // 22px: the emoji fills about half the button
+#define EFFECTS_ICON_LIFT     4
+
+void HandleEffectsToggle(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
+    if (pointerInfo.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME) {
+        EFFECTS_ON = !EFFECTS_ON;
+    }
+}
+
 void HandleProjectLink(Clay_ElementId elementId, Clay_PointerData pointerInfo, void *userData) {
     if (pointerInfo.state == CLAY_POINTER_DATA_PRESSED_THIS_FRAME) {
         ACTIVE_SECTION = SECTION_PROJECTS;
@@ -1119,7 +1154,10 @@ void FooterBar() {
     Clay_ScrollContainerData scroll = Clay_GetScrollContainerData(Clay_GetElementId(CLAY_STRING("OuterScrollContainer")));
     bool scrolls = scroll.found && scroll.contentDimensions.height > scroll.scrollContainerDimensions.height + 1;
     CLAY(CLAY_ID("Footer"), {
-        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 8, .childAlignment = { .x = CLAY_ALIGN_X_CENTER }, .padding = { 20, 20, 14, 14 } },
+        // On phones the centred lines reach the corner the effects button sits
+        // in, so leave room to scroll them clear of it.
+        .layout = { .sizing = { CLAY_SIZING_GROW(0) }, .layoutDirection = CLAY_TOP_TO_BOTTOM, .childGap = 8, .childAlignment = { .x = CLAY_ALIGN_X_CENTER },
+                    .padding = { 20, 20, 14, SEASON != SEASON_NONE && windowWidth < 608 ? EFFECTS_BUTTON_SIZE + EFFECTS_BUTTON_MARGIN : 14 } },
         .border = { .width = { .top = 1 }, .color = T->line },
     }) {
         if (scrolls) {
@@ -1145,8 +1183,48 @@ void FooterBar() {
                 IconLink(CLAY_ID("FooterSource"), CLAY_STRING("Source"), ICON_GITHUB, CLAY_STRING("https://github.com/calvinKLyeung/calvinKLyeung.github.io"));
                 // The official video only plays on YouTube itself, so this opens
                 // it there, at the chorus.
-                IconLink(CLAY_ID("FooterDoNotClick"), CLAY_STRING("Do not click"), (Icon) {}, CLAY_STRING("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=43s"));
-            }
+                IconLink(CLAY_ID("FooterDoNotClick"), CLAY_STRING("Do not click"), (Icon) {}, CLAY_STRING("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=43s"));            }
+        }
+    }
+}
+
+// A slash from corner to corner, laid over the effects button while it is off.
+#define SLASH_IMAGE CLAY_STRING("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><line x1='33' y1='11' x2='11' y2='33' stroke='%23222222' stroke-width='2' stroke-linecap='round'/></svg>")
+
+// A round button in the bottom-right corner, always on screen, that turns the
+// seasonal effect on and off: the season's emoji, crossed out while it is off.
+// It sits under the lightbox.
+void EffectsButton() {
+    CLAY(CLAY_ID("EffectsButton"), {
+        .layout = { .sizing = { CLAY_SIZING_FIXED(EFFECTS_BUTTON_SIZE), CLAY_SIZING_FIXED(EFFECTS_BUTTON_SIZE) }, .childAlignment = { CLAY_ALIGN_X_CENTER, CLAY_ALIGN_Y_CENTER } },
+        .floating = {
+            .attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 5, .offset = { -EFFECTS_BUTTON_MARGIN, -EFFECTS_BUTTON_MARGIN },
+            .attachPoints = { .element = CLAY_ATTACH_POINT_RIGHT_BOTTOM, .parent = CLAY_ATTACH_POINT_RIGHT_BOTTOM },
+        },
+        // The nav strip's teal, darkening on hover like the nav links' text.
+        .backgroundColor = Clay_Hovered() ? T->accent : T->band,
+        .cornerRadius = CLAY_CORNER_RADIUS(EFFECTS_BUTTON_SIZE / 2),
+        .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
+    }) {
+        Clay_OnHover(HandleEffectsToggle, 0);
+        Clay_Color color = T->text;
+        color.a = EFFECTS_ON ? 255 : 110;
+        // The text box is centred, but the serif font's line leaves room below
+        // the emoji, which would otherwise sit low; this lifts it to the middle.
+        CLAY(CLAY_ID("EffectsButtonIcon"), { .layout = { .padding = { .bottom = EFFECTS_ICON_LIFT } } }) {
+            CLAY_TEXT(SEASON_ICONS[SEASON], CLAY_TEXT_CONFIG({
+                .fontSize = EFFECTS_ICON_SIZE, .fontId = FONT_ID_SERIF, .textColor = color, .userData = PASSTHROUGH }));
+        }
+        if (!EFFECTS_ON) {
+            CLAY(CLAY_ID("EffectsButtonSlash"), {
+                .layout = { .sizing = { CLAY_SIZING_FIXED(EFFECTS_BUTTON_SIZE), CLAY_SIZING_FIXED(EFFECTS_BUTTON_SIZE) } },
+                .floating = {
+                    .attachTo = CLAY_ATTACH_TO_PARENT, .zIndex = 6,
+                    .attachPoints = { .element = CLAY_ATTACH_POINT_CENTER_CENTER, .parent = CLAY_ATTACH_POINT_CENTER_CENTER },
+                    .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
+                },
+                .image = { .imageData = FrameAllocateString(SLASH_IMAGE) },
+            }) {}
         }
     }
 }
@@ -1227,6 +1305,10 @@ Clay_RenderCommandArray CreateLayout(bool mobileScreen) {
             }
             FooterBar();
         }
+    }
+
+    if (SEASON != SEASON_NONE) {
+        EffectsButton();
     }
 
     if (LIGHTBOX > 0) {
