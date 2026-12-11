@@ -22,9 +22,14 @@
             padding: 0;
             margin: 0;
             pointer-events: none;
-            /* Overscroll ground, matching THEME.bg in main.c. */
+            /* Overscroll ground, matching THEMES' bg in main.c. */
             background: rgb(255, 255, 255);
         }
+        /* Each season's accent from main.c's THEMES, for the Spotify play button. */
+        :root { --accent: #2F7679; }
+        :root[data-season="spring"] { --accent: #984E6D; }
+        :root[data-season="summer"] { --accent: #5066A6; }
+        :root[data-season="autumn"] { --accent: #975726; }
         /* Import the font using @font-face */
         @font-face {
           font-family: 'Literata';
@@ -309,6 +314,9 @@
         // Last arg is address to store return value
         instance.exports.Clay_CreateArenaWithCapacityAndMemory(arenaStructAddress, memorySize, arenaMemoryAddress);
     }
+    // main.c's Season enum, for PALETTE.
+    const PALETTES = { spring: 1, summer: 2, autumn: 3, winter: 4 };
+
     async function init() {
         // allSettled, not all: Safari can reject fonts.load() with a NetworkError
         // even when the font serves fine. A font that fails should degrade to a
@@ -316,9 +324,12 @@
         // Unquoted, since f is a family list. Layout is measured once from these
         // fonts, so a proportional face has to be ready before the first frame.
         await Promise.allSettled(fontsById.map(f => document.fonts.load(`12px ${f}`)));
-        // Fetched up front so link icons recolour on the first hover without a lag.
-        for (const name of ['github_hover', 'linkedin_hover', 'paper_hover']) {
-            new Image().src = `/clay/images/${name}.png`;
+        // Fetched up front so link icons recolour on the first hover without a lag:
+        // the current season's, named as in main.c's ICON (winter's have no suffix).
+        const season = document.documentElement.dataset.season;
+        const suffix = season in PALETTES && season !== 'winter' ? `_${season}` : '';
+        for (const name of ['github', 'linkedin', 'paper']) {
+            new Image().src = `/clay/images/${name}_hover${suffix}.png`;
         }
         window.htmlRoot = document.body.appendChild(document.createElement('div'));
         window.canvasRoot = document.body.appendChild(document.createElement('canvas'));
@@ -456,6 +467,7 @@
         instance.exports.Clay_Initialize(arenaAddress, instance.exports.__heap_base.value);
         instance.exports.SetScratchMemory(clayScratchSpaceAddress);
         memoryDataView.setUint32(instance.exports.TOUCH_SCREEN.value, matchMedia('(pointer: coarse)').matches ? 1 : 0, true);
+        memoryDataView.setUint32(instance.exports.PALETTE.value, PALETTES[document.documentElement.dataset.season] ?? PALETTES.winter, true);
         openSectionFromAddress();
         window.addEventListener('popstate', openSectionFromAddress);
         renderCommandSize = getStructTotalSize(renderCommandDefinition);
@@ -515,7 +527,7 @@
             name.style.cssText = 'position:static;flex:1;min-width:0;padding:0 16px;font:16px/1.4 ' + fontsById[1]
                 + ';color:#222222;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden';
             cover.style.cssText = 'position:static;flex:none;height:100%;aspect-ratio:1';
-            play.style.cssText += 'position:static;flex:none;margin-right:20px;background:#2F7679';
+            play.style.cssText += 'position:static;flex:none;margin-right:20px;background:var(--accent)';
             spotifyCovers[url] ??= fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url.replace('/embed/', '/'))}`)
                 .then(response => response.json());
             // A subtitle after " - " or in brackets would not fit beside the cover; hovering shows it.
@@ -1161,6 +1173,10 @@
     const SEASON_BY_MONTH = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer',
                              'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
     const season = new URLSearchParams(location.search).get('season') ?? SEASON_BY_MONTH[new Date().getMonth()];
+    // The page's colours follow the season too, whether or not the effect runs:
+    // the startup script above reads this for main.c's PALETTE, and CSS for --accent.
+    // It runs before that script's fonts and wasm arrive, so the first frame is right.
+    document.documentElement.dataset.season = season;
 
     // Each library is fetched once, however often the effect is turned back on.
     const loaded = new Map();

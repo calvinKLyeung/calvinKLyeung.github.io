@@ -46,16 +46,24 @@ root, which is what keeps the absolute `/clay/...` asset paths working.
 ## Design
 
 Set in Literata, with IBM Plex Mono for tech stacks, in one 800px
-column under a centred nav. Colours are semantic tokens in a `Theme` struct, so
-every reference goes through `T->`:
+column under a centred nav. Colours are semantic tokens in a `Theme` struct, one
+per season (`THEMES`, picked by `PALETTE`), so every reference goes through `T->`:
 
 | Role | Colour |
 |---|---|
 | Ground, nav hover, tag text | `#FFFFFF` |
-| Nav strip, employer tags | `#ACD0D1` |
 | Text | `#222222` |
 | Secondary | `#666666` |
-| Link hover | `#2F7679` |
+
+| Season | Nav strip | Link hover, employer tags |
+|---|---|---|
+| Spring | `#E7B9CA` | `#984E6D` |
+| Summer | `#2D3B62`, with `#B8C1D6` nav text | `#5066A6` (tags stay on `#2D3B62`) |
+| Autumn | `#E6BFA5` | `#975726` |
+| Winter | `#ACD0D1` | `#2F7679` |
+
+Add `?season=summer` (or `spring`, `autumn`, `winter`) to the address to
+preview another season's colours and effect.
 
 Home, Projects, Experience, Education and Interests are pages — only the
 selected one renders. Home carries every project in a sideways-scrolling row,

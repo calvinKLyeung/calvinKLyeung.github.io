@@ -22,6 +22,7 @@ mkdir -p build/clay                                                       \
 -Wl,--export=TOUCH_SCREEN                                                 \
 -Wl,--export=SEASON                                                       \
 -Wl,--export=EFFECTS_ON                                                   \
+-Wl,--export=PALETTE                                                      \
 -Wl,--initial-memory=6553600                                              \
 -o build/clay/index.wasm                                                  \
 main.c                                                                    \
