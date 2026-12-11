@@ -22,41 +22,108 @@ const uint32_t FONT_ID_MONO = 2; // tech stacks only
 #define FS_MONO  16 // 13px
 #define TRACKING 1  // px, on the desktop nav and tags
 
-// Semantic colour tokens. The teal and greys come from yorushika.com; values
-// marked "derived" are chosen here for contrast.
+// The seasons, for the seasonal effect (see SEASON) and the colours (PALETTE).
+typedef enum {
+    SEASON_NONE = 0,
+    SEASON_SPRING,
+    SEASON_SUMMER,
+    SEASON_AUTUMN,
+    SEASON_WINTER,
+    SEASON_COUNT
+} Season;
+
+// A slash from corner to corner, laid over the effects button while it is off:
+// solid while the button is hovered or pressed, otherwise as faint as the emoji
+// under it (110 / 255).
+#define SLASH_IMAGE(colour, opacity) CLAY_STRING_CONST("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><line x1='33' y1='11' x2='11' y2='33' stroke='%23" colour "' stroke-opacity='" opacity "' stroke-width='2' stroke-linecap='round'/></svg>")
+
+// Semantic colour tokens, one set per season. Winter's teal and the greys come
+// from yorushika.com. The other seasons keep the teal's OKLCH lightness at 1.5x
+// its chroma with the hue turned, except summer, a dark night indigo with light
+// text on it. Values marked "derived" are chosen here for contrast.
 typedef struct {
     Clay_Color bg;
     Clay_Color white;       // nav links on hover, text in tags
-    Clay_Color band;        // nav strip, employer tags
+    Clay_Color band;        // nav strip, chosen filter
     Clay_Color line;        // strong rules: under the nav, above the footer
     Clay_Color rule;        // hairlines between entries, thumbnail edges
     Clay_Color text;
     Clay_Color textMuted;   // dates, stacks
     Clay_Color accent;      // link hover
+    Clay_Color navText;     // nav links at rest
+    Clay_Color onBand;      // text on the band: the chosen filter
+    Clay_Color tag;         // employer tags, under white text
+    Clay_String slash;      // EffectsButton's slash, in a colour that shows on the band
+    Clay_String slashFaded;
 } Theme;
 
-static const Theme THEME = {
-    .bg        = { 255, 255, 255, 255 }, // #FFFFFF
-    .white     = { 255, 255, 255, 255 }, // #FFFFFF
-    .band      = { 172, 208, 209, 255 }, // #ACD0D1
-    .line      = {  34,  34,  34, 255 }, // #222222
-    .rule      = { 221, 221, 221, 255 }, // #DDDDDD
-    .text      = {  34,  34,  34, 255 }, // #222222
-    .textMuted = { 102, 102, 102, 255 }, // #666666 derived
-    .accent    = {  47, 118, 121, 255 }, // #2F7679 derived
-};
-#define T (&THEME)
+#define THEME_COMMON                                \
+    .bg        = { 255, 255, 255, 255 }, /* #FFFFFF */ \
+    .white     = { 255, 255, 255, 255 }, /* #FFFFFF */ \
+    .line      = {  34,  34,  34, 255 }, /* #222222 */ \
+    .rule      = { 221, 221, 221, 255 }, /* #DDDDDD */ \
+    .text      = {  34,  34,  34, 255 }, /* #222222 */ \
+    .textMuted = { 102, 102, 102, 255 }  /* #666666 derived */
 
-// Icons are images, so the hover colour (THEME.accent) needs its own file.
-// index.html preloads the hover ones.
+// Light bands: dark text on them, and tags in the darker accent so white
+// text reads on them. The solid slash only shows while the button is hovered,
+// over the accent, so it is white like the tag text.
+#define THEME_LIGHT_BAND                            \
+    .navText    = { 34, 34, 34, 255 }, /* #222222 */ \
+    .onBand     = { 34, 34, 34, 255 }, /* #222222 */ \
+    .slash      = SLASH_IMAGE("FFFFFF", "1"),        \
+    .slashFaded = SLASH_IMAGE("222222", "0.43")
+
+static const Theme THEMES[SEASON_COUNT] = {
+    [SEASON_SPRING] = { THEME_COMMON, THEME_LIGHT_BAND,
+        .band   = { 231, 185, 202, 255 }, // #E7B9CA sakura
+        .accent = { 152,  78, 109, 255 }, // #984E6D derived
+        .tag    = { 152,  78, 109, 255 }, // #984E6D
+    },
+    [SEASON_SUMMER] = { THEME_COMMON,
+        .band       = {  45,  59,  98, 255 }, // #2D3B62 night indigo
+        .accent     = {  80, 102, 166, 255 }, // #5066A6 derived
+        .tag        = {  45,  59,  98, 255 }, // #2D3B62: white already reads on the band
+        .navText    = { 184, 193, 214, 255 }, // #B8C1D6 derived, brightening to white on hover
+        .onBand     = { 255, 255, 255, 255 }, // #FFFFFF
+        .slash      = SLASH_IMAGE("FFFFFF", "1"),
+        .slashFaded = SLASH_IMAGE("FFFFFF", "0.43"),
+    },
+    [SEASON_AUTUMN] = { THEME_COMMON, THEME_LIGHT_BAND,
+        .band   = { 230, 191, 165, 255 }, // #E6BFA5 maple
+        .accent = { 151,  87,  38, 255 }, // #975726 derived
+        .tag    = { 151,  87,  38, 255 }, // #975726
+    },
+    [SEASON_WINTER] = { THEME_COMMON, THEME_LIGHT_BAND,
+        .band   = { 172, 208, 209, 255 }, // #ACD0D1 teal
+        .accent = {  47, 118, 121, 255 }, // #2F7679 derived
+        .tag    = {  47, 118, 121, 255 }, // #2F7679
+    },
+};
+
+// index.html sets PALETTE to the season before the first frame, even for
+// visitors who turned the effect off or asked their system to reduce motion.
+uint32_t PALETTE = SEASON_WINTER;
+#define T (&THEMES[PALETTE])
+
+// Icons are images, so each season's hover colour (T->accent) needs its own
+// file. index.html preloads the current season's.
 typedef struct {
     Clay_String normal;
-    Clay_String hover;
+    Clay_String hover[SEASON_COUNT];
 } Icon;
 
-static const Icon ICON_GITHUB   = { CLAY_STRING_CONST("/clay/images/github.png"),   CLAY_STRING_CONST("/clay/images/github_hover.png") };
-static const Icon ICON_LINKEDIN = { CLAY_STRING_CONST("/clay/images/linkedin.png"), CLAY_STRING_CONST("/clay/images/linkedin_hover.png") };
-static const Icon ICON_PAPER    = { CLAY_STRING_CONST("/clay/images/paper.png"),    CLAY_STRING_CONST("/clay/images/paper_hover.png") };
+#define ICON(name) {                                                                   \
+    CLAY_STRING_CONST("/clay/images/" name ".png"), {                                  \
+        [SEASON_SPRING] = CLAY_STRING_CONST("/clay/images/" name "_hover_spring.png"), \
+        [SEASON_SUMMER] = CLAY_STRING_CONST("/clay/images/" name "_hover_summer.png"), \
+        [SEASON_AUTUMN] = CLAY_STRING_CONST("/clay/images/" name "_hover_autumn.png"), \
+        [SEASON_WINTER] = CLAY_STRING_CONST("/clay/images/" name "_hover.png"),        \
+    } }
+
+static const Icon ICON_GITHUB   = ICON("github");
+static const Icon ICON_LINKEDIN = ICON("linkedin");
+static const Icon ICON_PAPER    = ICON("paper");
 
 // -- Content --------------------------------------------------------------
 
@@ -495,15 +562,6 @@ void HandleBackToTop(Clay_ElementId elementId, Clay_PointerData pointerInfo, voi
 // there is none (the visitor asked their system to reduce motion), and sets
 // EFFECTS_ON from the visitor's last choice. EffectsButton flips EFFECTS_ON
 // and index.html starts or stops the effect to match.
-typedef enum {
-    SEASON_NONE = 0,
-    SEASON_SPRING,
-    SEASON_SUMMER,
-    SEASON_AUTUMN,
-    SEASON_WINTER,
-    SEASON_COUNT
-} Season;
-
 static const Clay_String SEASON_ICONS[SEASON_COUNT] = {
     CLAY_STRING_CONST(""),
     CLAY_STRING_CONST("🌸"),
@@ -551,9 +609,10 @@ float navHover[SECTION_COUNT] = {};
 float frameSeconds = 0;
 #define NAV_HOVER_TIME 0.3f
 
-// After yorushika.com's menu: dark text turns white on hover while a white
-// underline slides in from the left, then out to the right. The current page
-// stays dark, which also covers phones, where hover sticks after a tap.
+// After yorushika.com's menu: the text (dark, or pale on summer's dark band)
+// turns white on hover while a white underline slides in from the left, then
+// out to the right. The current page stays as it was at rest, which also covers
+// phones, where hover sticks after a tap.
 void NavLink(uint32_t section, bool mobileScreen) {
     bool active = ACTIVE_SECTION == section;
     CLAY(CLAY_IDI("NavLink", section), {
@@ -569,9 +628,9 @@ void NavLink(uint32_t section, bool mobileScreen) {
         CLAY_TEXT(SECTION_LABELS[section], CLAY_TEXT_CONFIG({
             .fontSize = mobileScreen ? FS_MONO : FS_META, .fontId = FONT_ID_SERIF_MEDIUM, .letterSpacing = mobileScreen ? 0 : TRACKING,
             .textColor = {
-                T->text.r + (T->white.r - T->text.r) * t,
-                T->text.g + (T->white.g - T->text.g) * t,
-                T->text.b + (T->white.b - T->text.b) * t, 255 },
+                T->navText.r + (T->white.r - T->navText.r) * t,
+                T->navText.g + (T->white.g - T->navText.g) * t,
+                T->navText.b + (T->white.b - T->navText.b) * t, 255 },
             .userData = PASSTHROUGH }));
         CLAY(CLAY_IDI("NavUnderlineRow", section), { .layout = {
             .sizing = { CLAY_SIZING_GROW(0), CLAY_SIZING_FIXED(1) },
@@ -580,7 +639,7 @@ void NavLink(uint32_t section, bool mobileScreen) {
             if (active || t > 0) {
                 CLAY(CLAY_IDI("NavUnderline", section), {
                     .layout = { .sizing = { CLAY_SIZING_PERCENT(active ? 1 : t), CLAY_SIZING_FIXED(1) } },
-                    .backgroundColor = active ? T->text : T->white,
+                    .backgroundColor = active ? T->navText : T->white,
                 }) {}
             }
         }
@@ -613,7 +672,7 @@ void IconLink(Clay_ElementId id, Clay_String label, Icon icon, Clay_String url) 
             CLAY_AUTO_ID({
                 .layout = { .sizing = { CLAY_SIZING_FIXED(14) } },
                 .aspectRatio = { 1 },
-                .image = { .imageData = FrameAllocateString(hovered ? icon.hover : icon.normal) },
+                .image = { .imageData = FrameAllocateString(hovered ? icon.hover[PALETTE] : icon.normal) },
             }) {}
         }
         CLAY_TEXT(label, CLAY_TEXT_CONFIG({
@@ -623,8 +682,9 @@ void IconLink(Clay_ElementId id, Clay_String label, Icon icon, Clay_String url) 
     }
 }
 
-// Filled with the nav strip's teal when chosen or hovered, like the menu and
-// the employer tags. The text stays dark, since white on this teal is faint.
+// Filled with the nav strip's colour when chosen or hovered, like the menu.
+// The text there is T->onBand: dark, since white on the light bands is faint,
+// but white on summer's dark one.
 void FilterButton(uint32_t lang) {
     bool active = ACTIVE_FILTER == lang;
     CLAY(CLAY_IDI("FilterButton", lang), {
@@ -633,9 +693,10 @@ void FilterButton(uint32_t lang) {
         .border = { .width = { 1, 1, 1, 1 }, .color = active || Clay_Hovered() ? T->band : T->text },
         .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
     }) {
+        bool filled = active || Clay_Hovered();
         Clay_OnHover(HandleFilterButton, (void *)lang);
         CLAY_TEXT(FILTER_LABELS[lang], CLAY_TEXT_CONFIG({
-            .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = T->text, .userData = PASSTHROUGH }));
+            .fontSize = FS_BODY, .fontId = FONT_ID_SERIF, .textColor = filled ? T->onBand : T->text, .userData = PASSTHROUGH }));
     }
 }
 
@@ -676,7 +737,8 @@ void Logo(Clay_ElementId id, Clay_String logo, float aspect, float maxWidth, flo
     }
 }
 
-// The employer in a square teal tag, after the category tags on yorushika.com.
+// The employer in a square tag, after the category tags on yorushika.com: white
+// text on the season's darker accent, which it is readable on.
 // No tracking on phones, so the longest name stays on one line.
 void OrgLine(bool mobileScreen, Clay_String org, Clay_String note) {
     CLAY_AUTO_ID({ .layout = {
@@ -685,7 +747,7 @@ void OrgLine(bool mobileScreen, Clay_String org, Clay_String note) {
         .childAlignment = { .y = mobileScreen ? CLAY_ALIGN_Y_TOP : CLAY_ALIGN_Y_CENTER },
     } }) {
         if (org.length > 0) {
-            CLAY_AUTO_ID({ .layout = { .padding = { 8, 7, 2, 3 } }, .backgroundColor = T->band }) {
+            CLAY_AUTO_ID({ .layout = { .padding = { 8, 7, 2, 3 } }, .backgroundColor = T->tag }) {
                 CLAY_TEXT(org, CLAY_TEXT_CONFIG({ .fontSize = FS_MONO, .fontId = FONT_ID_SERIF_MEDIUM, .letterSpacing = mobileScreen ? 0 : TRACKING, .textColor = T->white }));
             }
         }
@@ -1191,12 +1253,6 @@ void FooterBar() {
     }
 }
 
-// A slash from corner to corner, laid over the effects button while it is off:
-// solid while the button is hovered or pressed, otherwise as faint as the emoji
-// under it (110 / 255).
-#define SLASH_IMAGE CLAY_STRING("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><line x1='33' y1='11' x2='11' y2='33' stroke='%23222222' stroke-width='2' stroke-linecap='round'/></svg>")
-#define SLASH_IMAGE_FADED CLAY_STRING("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><line x1='33' y1='11' x2='11' y2='33' stroke='%23222222' stroke-opacity='0.43' stroke-width='2' stroke-linecap='round'/></svg>")
-
 // A round button in the bottom-right corner, always on screen, that turns the
 // seasonal effect on and off: the season's emoji, crossed out while it is off.
 // It sits under the lightbox.
@@ -1207,7 +1263,8 @@ void EffectsButton() {
             .attachTo = CLAY_ATTACH_TO_ROOT, .zIndex = 5, .offset = { -EFFECTS_BUTTON_MARGIN, -EFFECTS_BUTTON_MARGIN },
             .attachPoints = { .element = CLAY_ATTACH_POINT_RIGHT_BOTTOM, .parent = CLAY_ATTACH_POINT_RIGHT_BOTTOM },
         },
-        // The nav strip's teal, darkening on hover like the nav links' text.
+        // The nav strip's colour, turning to the accent on hover: darker on the
+        // light bands, lighter on summer's dark one.
         .backgroundColor = Clay_Hovered() ? T->accent : T->band,
         .cornerRadius = CLAY_CORNER_RADIUS(EFFECTS_BUTTON_SIZE / 2),
         .userData = FrameAllocateCustomData((CustomHTMLData) { .cursorPointer = true }),
@@ -1230,7 +1287,7 @@ void EffectsButton() {
                     .attachPoints = { .element = CLAY_ATTACH_POINT_CENTER_CENTER, .parent = CLAY_ATTACH_POINT_CENTER_CENTER },
                     .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH,
                 },
-                .image = { .imageData = FrameAllocateString(hovered ? SLASH_IMAGE : SLASH_IMAGE_FADED) },
+                .image = { .imageData = FrameAllocateString(hovered ? T->slash : T->slashFaded) },
             }) {}
         }
     }
