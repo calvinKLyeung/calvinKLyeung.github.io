@@ -291,8 +291,8 @@ static const Experience EXPERIENCE[] = {
     {
         .period = CLAY_STRING_CONST("May 2026 \xe2\x80\x93 Dec 2026"),
         .role = CLAY_STRING_CONST("Software Developer in Test, Co-op"),
-        .desc = CLAY_STRING_CONST("Maintained 2,220+ Java and Selenium regression tests.\nAutomated 100+ new integration and end-to-end tests across GraphQL queries, UI flows and AWS S3, OneDrive and Google Drive storage \xe2\x80\x94 saving 8 hours of manual testing per sprint.\nStabilized flaky tests in GitLab CI to hold a 99.7% average pass rate and catch defects ahead of staging and production releases.\nRefactored the framework around the Page Object Model.\nWorked with developers to trace and document defects in Jira and Qase."),
-        .home = CLAY_STRING_CONST("Looked after 2,220+ automated tests and talked the flaky ones into behaving."),
+        .desc = CLAY_STRING_CONST("Maintained 2,130+ Java and Selenium regression tests.\nAutomated 100+ new integration and end-to-end tests across GraphQL queries, UI flows and AWS S3, OneDrive and Google Drive storage \xe2\x80\x94 saving 8 hours of manual testing per sprint.\nStabilized flaky tests in GitLab CI to hold a 99.7% average pass rate and catch defects ahead of staging and production releases.\nRefactored the framework around the Page Object Model.\nWorked with developers to trace and document defects in Jira and Qase."),
+        .home = CLAY_STRING_CONST("Looked after 2,130+ automated tests and talked the flaky ones into behaving."),
         .org = CLAY_STRING_CONST("Jostle"),
         .note = CLAY_STRING_CONST("QA Automation"),
         .logo = CLAY_STRING_CONST("/clay/images/jostle.png"),
